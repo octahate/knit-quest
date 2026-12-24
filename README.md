@@ -22,7 +22,8 @@ Open `index.html` (or `game.html`) directly in any modern browser — zero build
   - **World 4 — North Pole Spire:** Fortress gauntlet to the summit.
   - Each of the 20 levels is the highest-scoring layout curated from 2,000 verified candidate seeds per stage (40,000 evaluated total), mathematically verified for 100% grounding and reachability.
 - **Full HTML5 Gamepad Support:** Plug in any Xbox, PlayStation, Switch Pro, 8BitDo, or USB/Bluetooth controller (standard W3C Gamepad API).
-- **Crisp Pixel Art & 8-Bit Chiptune Audio:** Custom 1-bit `5×5` bitmap font, exact integer canvas scaling (`320×224` native), and synthesized Web Audio holiday chiptune music & SFX.
+- **Mobile Game Boy Handheld Mode:** Loading on a phone automatically renders a tactile **Knit Boy** handheld shell (portrait DMG style + landscape handheld layout) with a continuous multi-touch sliding D-Pad, slanted crimson `B` (Run/Throw) & `A` (Jump) buttons supporting classic thumb-roll, `SWAP` & `START` rubber pills, and subtle haptics. Can also be toggled manually from the `☰` menu on desktop.
+- **Crisp Pixel Art & 8-Bit Chiptune Audio:** Custom 1-bit `5×5` bitmap font, clean viewport scaling (`320×224` native), and synthesized Web Audio holiday chiptune music & SFX.
 
 ## Controls
 

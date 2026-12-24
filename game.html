@@ -2,7 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
 <title>KNIT QUEST — Sweater Holiday Platformer</title>
 <style>
   :root {
@@ -12,12 +14,13 @@
     --S: #F0CAA2;
     --W: #F0F0EC;
   }
-  * { box-sizing: border-box; user-select: none; }
+  * { box-sizing: border-box; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
   html, body {
     margin: 0;
     padding: 0;
     width: 100%;
     height: 100%;
+    height: 100dvh;
     background: #141312;
     color: var(--W);
     font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
@@ -25,12 +28,416 @@
     align-items: center;
     justify-content: center;
     overflow: hidden;
+    touch-action: none;
   }
   canvas#game {
     image-rendering: pixelated;
     image-rendering: crisp-edges;
     display: block;
     background: var(--K);
+  }
+  /* Desktop default: Game Boy shell wrappers are transparent so canvas stays 100% pure full-viewport */
+  .gb-shell, .gb-screen-bezel, .gb-screen-row, .gb-screen-well { display: contents; }
+  .gb-bezel-top, .gb-battery, .gb-brand-bar, .gb-controls { display: none; }
+
+  /* =========================================================================
+     MOBILE GAME BOY SHELL (Auto-activates on phones / narrow viewports,
+     or manually via body.gb-mode toggle in Menu!)
+     ========================================================================= */
+  body.gb-active {
+    background: #0e0d0c;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+  body.gb-active .gb-shell {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: space-between;
+    width: 100%;
+    max-width: 440px;
+    height: 100%;
+    max-height: 920px;
+    background: linear-gradient(165deg, #32302d 0%, #262422 55%, #1f1e1c 100%);
+    border: 2px solid #44413d;
+    border-radius: 16px 16px 46px 16px;
+    padding: 14px 14px 18px;
+    box-shadow:
+      inset 0 2px 0 rgba(240, 240, 236, 0.08),
+      inset 0 -4px 10px rgba(0, 0, 0, 0.45),
+      0 20px 50px rgba(0, 0, 0, 0.7);
+    position: relative;
+    overflow: hidden;
+  }
+  body.gb-active .gb-screen-bezel {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    background: #171615;
+    border: 2px solid #3c3a37;
+    border-radius: 10px 10px 28px 10px;
+    padding: 8px 10px 12px;
+    box-shadow: inset 0 3px 10px rgba(0, 0, 0, 0.75);
+    flex-shrink: 0;
+  }
+  body.gb-active .gb-bezel-top {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding-right: 30px;
+  }
+  body.gb-active .gb-stripes {
+    flex: 1;
+    height: 5px;
+    border-top: 2px solid var(--R);
+    border-bottom: 2px solid var(--T);
+    opacity: 0.9;
+  }
+  body.gb-active .gb-bezel-title {
+    font-size: 8px;
+    letter-spacing: 0.12em;
+    color: #b5b0a8;
+    white-space: nowrap;
+  }
+  body.gb-active .gb-screen-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  body.gb-active .gb-battery {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    font-size: 7px;
+    letter-spacing: 0.08em;
+    color: #8f8a82;
+    flex-shrink: 0;
+  }
+  body.gb-active .gb-led {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--R);
+    box-shadow: 0 0 8px var(--R), 0 0 2px #fff inset;
+  }
+  body.gb-active .gb-screen-well {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 1;
+    background: var(--K);
+    border: 2px solid #0e0d0c;
+    border-radius: 3px;
+    overflow: hidden;
+    aspect-ratio: 320 / 224;
+  }
+  body.gb-active .gb-brand-bar {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    padding: 6px 6px 2px;
+    flex-shrink: 0;
+  }
+  body.gb-active .gb-brand-main {
+    font-size: 13px;
+    font-weight: bold;
+    letter-spacing: 0.14em;
+    color: var(--T);
+    font-style: italic;
+  }
+  body.gb-active .gb-brand-main em {
+    color: var(--R);
+    font-style: italic;
+  }
+  body.gb-active .gb-brand-sub {
+    font-size: 8px;
+    letter-spacing: 0.14em;
+    color: #8f8a82;
+  }
+  body.gb-active .gb-controls {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    flex: 1;
+    min-height: 220px;
+    padding: 10px 4px 4px;
+    position: relative;
+  }
+  body.gb-active .gb-primary-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin: auto 0;
+  }
+
+  /* Tactile Game Boy Cross D-Pad */
+  body.gb-active .gb-dpad {
+    position: relative;
+    width: 132px;
+    height: 132px;
+    flex-shrink: 0;
+    touch-action: none;
+  }
+  body.gb-active .gb-dpad-arm {
+    position: absolute;
+    background: linear-gradient(180deg, #1e1d1c 0%, #121110 100%);
+    border: 2px solid #3c3a37;
+    border-radius: 7px;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    pointer-events: none;
+  }
+  body.gb-active .gb-dpad-h {
+    left: 4px;
+    right: 4px;
+    top: 44px;
+    height: 44px;
+  }
+  body.gb-active .gb-dpad-v {
+    top: 4px;
+    bottom: 4px;
+    left: 44px;
+    width: 44px;
+  }
+  body.gb-active .gb-dpad-pivot {
+    position: absolute;
+    left: 49px;
+    top: 49px;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #121110, #232120);
+    border: 1px solid #2f2d2a;
+    pointer-events: none;
+  }
+  body.gb-active .gb-dpad-dir {
+    position: absolute;
+    width: 40px;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    color: #5c5954;
+    pointer-events: none;
+    transition: color 0.05s ease, transform 0.05s ease;
+  }
+  body.gb-active .gb-up    { left: 46px; top: 6px; }
+  body.gb-active .gb-down  { left: 46px; bottom: 6px; }
+  body.gb-active .gb-left  { left: 6px; top: 46px; }
+  body.gb-active .gb-right { right: 6px; top: 46px; }
+  body.gb-active .gb-dpad-dir.pressed {
+    color: var(--S);
+    transform: scale(0.92);
+  }
+
+  /* Classic 25-deg Slanted Cherry-Crimson B & A Pill Cluster */
+  body.gb-active .gb-ab-cluster {
+    position: relative;
+    padding: 8px 4px;
+    flex-shrink: 0;
+    touch-action: none;
+  }
+  body.gb-active .gb-ab-pill {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    padding: 12px 14px 20px;
+    background: rgba(15, 14, 13, 0.45);
+    border: 1px solid #3c3a37;
+    border-radius: 44px;
+    box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.55);
+    transform: rotate(-24deg);
+  }
+  body.gb-active .gb-btn-slot {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+  }
+  body.gb-active .gb-round-btn {
+    width: 54px;
+    height: 54px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 32% 28%, #ff475c 0%, var(--R) 52%, #a81022 100%);
+    border: 2px solid #590a14;
+    box-shadow:
+      0 5px 0 #590a14,
+      0 7px 12px rgba(0, 0, 0, 0.55),
+      inset 0 2px 3px rgba(255, 255, 255, 0.35);
+    transition: transform 0.04s ease, box-shadow 0.04s ease, filter 0.04s ease;
+  }
+  body.gb-active .gb-round-btn.pressed {
+    transform: translateY(3px);
+    box-shadow:
+      0 2px 0 #590a14,
+      0 3px 6px rgba(0, 0, 0, 0.5),
+      inset 0 2px 4px rgba(0, 0, 0, 0.25);
+    filter: brightness(1.12);
+  }
+  body.gb-active .gb-btn-cap {
+    font-size: 11px;
+    font-weight: bold;
+    letter-spacing: 0.08em;
+    color: var(--S);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    line-height: 1.05;
+  }
+  body.gb-active .gb-btn-cap em {
+    font-style: normal;
+    font-size: 7px;
+    color: #9e9990;
+    letter-spacing: 0.1em;
+  }
+
+  /* Classic Angled Rubber SWAP & START Pills */
+  body.gb-active .gb-meta-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 26px;
+    padding: 8px 0 4px;
+  }
+  body.gb-active .gb-pill-slot {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    transform: rotate(-22deg);
+  }
+  body.gb-active .gb-rubber-btn {
+    width: 48px;
+    height: 15px;
+    padding: 0;
+    border-radius: 10px;
+    border: 1px solid #484542;
+    background: linear-gradient(180deg, #4b4844 0%, #2c2a28 100%);
+    box-shadow: 0 3px 0 #141312, 0 4px 6px rgba(0, 0, 0, 0.45);
+    touch-action: none;
+  }
+  body.gb-active .gb-rubber-btn.pressed {
+    transform: translateY(2px);
+    box-shadow: 0 1px 0 #141312;
+    background: var(--T);
+    border-color: var(--T);
+  }
+  body.gb-active .gb-pill-label {
+    font-size: 8px;
+    font-weight: bold;
+    letter-spacing: 0.12em;
+    color: #9e9990;
+  }
+
+  /* Iconic Game Boy Diagonal Speaker Grille */
+  body.gb-active .gb-speaker {
+    position: absolute;
+    right: 12px;
+    bottom: 2px;
+    display: flex;
+    gap: 6px;
+    transform: rotate(-28deg);
+    opacity: 0.65;
+    pointer-events: none;
+  }
+  body.gb-active .gb-speaker span {
+    width: 4px;
+    height: 30px;
+    border-radius: 3px;
+    background: #141312;
+    box-shadow: inset 1px 1px 2px rgba(0, 0, 0, 0.9), 1px 0 0 rgba(255, 255, 255, 0.05);
+  }
+
+  /* Menu button tucked inside Game Boy bezel top-right */
+  body.gb-active .menu-toggle {
+    position: absolute;
+    top: 18px;
+    right: 20px;
+    width: 26px;
+    height: 24px;
+    font-size: 13px;
+    opacity: 0.78;
+    background: #242322;
+  }
+
+  /* Landscape Phone Mode -> GBA-style Horizontal Handheld! */
+  @media (max-height: 520px) and (orientation: landscape) {
+    body.gb-active .gb-shell {
+      flex-direction: row;
+      align-items: center;
+      max-width: 100%;
+      max-height: 100%;
+      border-radius: 26px;
+      padding: 8px 14px;
+      gap: 10px;
+    }
+    body.gb-active .gb-bezel-top,
+    body.gb-active .gb-battery,
+    body.gb-active .gb-brand-bar,
+    body.gb-active .gb-speaker { display: none; }
+    body.gb-active .gb-screen-bezel {
+      order: 2;
+      flex: 1;
+      height: 100%;
+      padding: 4px;
+      border-radius: 8px;
+      justify-content: center;
+    }
+    body.gb-active .gb-screen-row {
+      height: 100%;
+      justify-content: center;
+    }
+    body.gb-active .gb-screen-well {
+      height: 100%;
+      max-width: 100%;
+      flex: initial;
+    }
+    body.gb-active .gb-controls {
+      display: contents;
+    }
+    body.gb-active .gb-primary-row {
+      display: contents;
+    }
+    body.gb-active .gb-dpad {
+      order: 1;
+      width: 118px;
+      height: 118px;
+    }
+    body.gb-active .gb-dpad-h { top: 39px; height: 40px; }
+    body.gb-active .gb-dpad-v { left: 39px; width: 40px; }
+    body.gb-active .gb-dpad-pivot { left: 43px; top: 43px; width: 32px; height: 32px; }
+    body.gb-active .gb-up    { left: 39px; top: 4px; }
+    body.gb-active .gb-down  { left: 39px; bottom: 4px; }
+    body.gb-active .gb-left  { left: 4px; top: 39px; }
+    body.gb-active .gb-right { right: 4px; top: 39px; }
+    body.gb-active .gb-ab-cluster {
+      order: 3;
+      padding: 0;
+    }
+    body.gb-active .gb-ab-pill {
+      padding: 8px 10px 16px;
+      gap: 12px;
+    }
+    body.gb-active .gb-round-btn {
+      width: 48px;
+      height: 48px;
+    }
+    body.gb-active .gb-meta-row {
+      position: absolute;
+      left: 14px;
+      bottom: 8px;
+      gap: 12px;
+      padding: 0;
+    }
+    body.gb-active .gb-rubber-btn {
+      width: 36px;
+      height: 12px;
+    }
+    body.gb-active .menu-toggle {
+      top: 8px;
+      right: 12px;
+    }
   }
   .menu-toggle {
     position: fixed;
@@ -149,9 +556,73 @@
 </style>
 </head>
 <body>
-<canvas id="game" width="320" height="224" tabindex="0"></canvas>
+<div id="gbShell" class="gb-shell">
+  <div class="gb-screen-bezel">
+    <div class="gb-bezel-top">
+      <span class="gb-stripes"></span>
+      <span class="gb-bezel-title">KNIT BOY · SWEATER EDITION</span>
+      <span class="gb-stripes"></span>
+    </div>
+    <div class="gb-screen-row">
+      <div class="gb-battery">
+        <span class="gb-led"></span>
+        <span>BAT</span>
+      </div>
+      <div id="screenWell" class="gb-screen-well">
+        <canvas id="game" width="320" height="224" tabindex="0"></canvas>
+      </div>
+    </div>
+  </div>
 
-<button id="btnMenu" class="menu-toggle" title="Menu &amp; Level Select (Esc)" aria-label="Menu">☰</button>
+  <div class="gb-brand-bar">
+    <span class="gb-brand-main">KNIT <em>QUEST</em></span>
+    <span class="gb-brand-sub">5-COLOR KNIT SYSTEM</span>
+  </div>
+
+  <div class="gb-controls">
+    <div class="gb-primary-row">
+      <div id="gbDpad" class="gb-dpad" aria-label="D-Pad">
+        <div class="gb-dpad-arm gb-dpad-h"></div>
+        <div class="gb-dpad-arm gb-dpad-v"></div>
+        <div id="gbDirUp" class="gb-dpad-dir gb-up">▲</div>
+        <div id="gbDirDown" class="gb-dpad-dir gb-down">▼</div>
+        <div id="gbDirLeft" class="gb-dpad-dir gb-left">◀</div>
+        <div id="gbDirRight" class="gb-dpad-dir gb-right">▶</div>
+        <div class="gb-dpad-pivot"></div>
+      </div>
+
+      <div id="gbABCluster" class="gb-ab-cluster" aria-label="B and A buttons">
+        <div class="gb-ab-pill">
+          <div class="gb-btn-slot">
+            <div id="gbBtnB" class="gb-round-btn" role="button" aria-label="B Run and Throw"></div>
+            <span class="gb-btn-cap">B<em>RUN</em></span>
+          </div>
+          <div class="gb-btn-slot">
+            <div id="gbBtnA" class="gb-round-btn" role="button" aria-label="A Jump"></div>
+            <span class="gb-btn-cap">A<em>JUMP</em></span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="gb-meta-row">
+      <div class="gb-pill-slot">
+        <button id="gbBtnSelect" class="gb-rubber-btn" type="button" aria-label="Swap Hero"></button>
+        <span class="gb-pill-label">SWAP</span>
+      </div>
+      <div class="gb-pill-slot">
+        <button id="gbBtnStart" class="gb-rubber-btn" type="button" aria-label="Start or Pause"></button>
+        <span class="gb-pill-label">START</span>
+      </div>
+    </div>
+
+    <div class="gb-speaker" aria-hidden="true">
+      <span></span><span></span><span></span><span></span><span></span><span></span>
+    </div>
+  </div>
+
+  <button id="btnMenu" class="menu-toggle" title="Menu &amp; Level Select (Esc)" aria-label="Menu">☰</button>
+</div>
 
 <div id="menuBackdrop" class="menu-backdrop">
   <div class="menu-panel" role="dialog" aria-label="Game Menu">
@@ -184,6 +655,7 @@
         <button id="btnMusic" class="active">Music: ON</button>
         <button id="btnRestart">Restart (R)</button>
         <button id="btnFullscreen">Fullscreen (F)</button>
+        <button id="btnGameBoy" title="Toggle Game Boy mobile handheld shell">Game Boy: AUTO</button>
         <span id="padBadge" class="pad-badge" title="Connect any Xbox, PlayStation, Switch, or USB/Bluetooth gamepad">Pad: OFF</span>
       </div>
     </div>
@@ -417,12 +889,41 @@ function bootGame() {
   const ctx = canvas.getContext("2d");
   const audio = new ChiptuneAudio();
 
+  const screenWell = document.getElementById("screenWell");
+  let gbModePref = "auto"; // "auto" | "on" | "off"
+
+  function isMobileAuto() {
+    const coarse = window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
+    const hasTouch = ("ontouchstart" in window) || (navigator.maxTouchPoints > 0);
+    const narrow = window.innerWidth <= 600;
+    const phoneTouch = (coarse || hasTouch) && Math.min(window.innerWidth, window.innerHeight) <= 820;
+    return narrow || phoneTouch;
+  }
+
+  function applyShellMode() {
+    const active = (gbModePref === "on") || (gbModePref === "auto" && isMobileAuto());
+    document.body.classList.toggle("gb-active", active);
+    const b = document.getElementById("btnGameBoy");
+    if (b) {
+      b.textContent = gbModePref === "auto" ? (active ? "Game Boy: AUTO (ON)" : "Game Boy: AUTO") : (active ? "Game Boy: ON" : "Game Boy: OFF");
+      b.classList.toggle("active", active);
+    }
+    return active;
+  }
+
   function resizeCanvas() {
-    const scale = Math.min(window.innerWidth / VIEW_W, window.innerHeight / VIEW_H);
-    canvas.style.width = Math.floor(VIEW_W * scale) + "px";
-    canvas.style.height = Math.floor(VIEW_H * scale) + "px";
+    const gbOn = applyShellMode();
+    if (gbOn) {
+      canvas.style.width = "100%";
+      canvas.style.height = "100%";
+    } else {
+      const scale = Math.min(window.innerWidth / VIEW_W, window.innerHeight / VIEW_H);
+      canvas.style.width = Math.floor(VIEW_W * scale) + "px";
+      canvas.style.height = Math.floor(VIEW_H * scale) + "px";
+    }
   }
   window.addEventListener("resize", resizeCanvas);
+  window.addEventListener("orientationchange", () => setTimeout(resizeCanvas, 80));
   resizeCanvas();
 
   // Input Manager — Keyboard + Full W3C HTML5 Gamepad API (OG Mario Mapping)
@@ -524,14 +1025,183 @@ function bootGame() {
     if (anyJust) audio.unlock();
   }
 
-  const isLeft = () => keys["ArrowLeft"] || keys["KeyA"] || padHeld.left;
-  const isRight = () => keys["ArrowRight"] || keys["KeyD"] || padHeld.right;
-  const isUp = () => keys["ArrowUp"] || keys["KeyW"] || padHeld.up;
-  const isDown = () => keys["ArrowDown"] || keys["KeyS"] || padHeld.down;
-  const isSprintHeld = () => keys["ShiftLeft"] || keys["ShiftRight"] || keys["KeyX"] || keys["KeyJ"] || padHeld.sprint;
-  const isThrowPressed = () => justPressed["KeyX"] || justPressed["KeyJ"] || padJust.throwBtn;
-  const isSwapPressed = () => justPressed["Tab"] || justPressed["KeyC"] || padJust.swap;
-  const isConfirmPressed = () => justPressed["Enter"] || justPressed["Space"] || justPressed["KeyZ"] || padJust.jump || padJust.pause;
+  // Mobile Game Boy Virtual Multi-Touch Controls (with thumb-roll support & zero dropped taps!)
+  const touchRaw = { left: false, right: false, up: false, down: false, jump: false, sprint: false, throwBtn: false, swap: false, pause: false };
+  const touchHeld = { ...touchRaw };
+  const touchPrev = { ...touchRaw };
+  const touchJust = { ...touchRaw };
+  const touchPendingJust = { ...touchRaw };
+
+  function buzz(ms = 8) {
+    if (navigator.vibrate) {
+      try { navigator.vibrate(ms); } catch (_) {}
+    }
+  }
+
+  function setTouchKey(k, val) {
+    if (val && !touchRaw[k]) {
+      touchPendingJust[k] = true;
+      audio.unlock();
+      if (k === "jump" || k === "throwBtn" || k === "swap" || k === "pause") buzz(8);
+    }
+    touchRaw[k] = val;
+  }
+
+  function syncTouchButtons() {
+    for (const k in touchHeld) {
+      touchJust[k] = touchPendingJust[k] || (touchRaw[k] && !touchPrev[k]);
+      touchPendingJust[k] = false;
+      touchHeld[k] = touchRaw[k];
+      touchPrev[k] = touchRaw[k];
+    }
+  }
+
+  // Wire Continuous Multi-Touch D-Pad (supports smooth left/right/up/down thumb sliding!)
+  (function wireGameBoyControls() {
+    const dpad = document.getElementById("gbDpad");
+    const elUp = document.getElementById("gbDirUp");
+    const elDown = document.getElementById("gbDirDown");
+    const elLeft = document.getElementById("gbDirLeft");
+    const elRight = document.getElementById("gbDirRight");
+    const abCluster = document.getElementById("gbABCluster");
+    const btnB = document.getElementById("gbBtnB");
+    const btnA = document.getElementById("gbBtnA");
+    const btnSel = document.getElementById("gbBtnSelect");
+    const btnStart = document.getElementById("gbBtnStart");
+
+    const setDpadDirs = (l, r, u, d) => {
+      setTouchKey("left", l);
+      setTouchKey("right", r);
+      setTouchKey("up", u);
+      setTouchKey("down", d);
+      if (elLeft) elLeft.classList.toggle("pressed", l);
+      if (elRight) elRight.classList.toggle("pressed", r);
+      if (elUp) elUp.classList.toggle("pressed", u);
+      if (elDown) elDown.classList.toggle("pressed", d);
+    };
+
+    const evalDpadPoint = (clientX, clientY) => {
+      if (!dpad) return;
+      const rect = dpad.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      const rad = Math.max(1, rect.width / 2);
+      const dx = (clientX - cx) / rad;
+      const dy = (clientY - cy) / rad;
+      const dist = Math.hypot(dx, dy);
+      if (dist < 0.22) { setDpadDirs(false, false, false, false); return; }
+      setDpadDirs(dx < -0.26, dx > 0.26, dy < -0.34, dy > 0.34);
+    };
+
+    if (dpad) {
+      let activeTouchId = null;
+      let mouseDown = false;
+      dpad.addEventListener("touchstart", (e) => {
+        e.preventDefault();
+        audio.unlock();
+        if (activeTouchId === null && e.changedTouches.length > 0) {
+          const t = e.changedTouches[0];
+          activeTouchId = t.identifier;
+          evalDpadPoint(t.clientX, t.clientY);
+        }
+      }, { passive: false });
+      dpad.addEventListener("touchmove", (e) => {
+        e.preventDefault();
+        for (let i = 0; i < e.touches.length; i++) {
+          if (e.touches[i].identifier === activeTouchId) {
+            evalDpadPoint(e.touches[i].clientX, e.touches[i].clientY);
+            break;
+          }
+        }
+      }, { passive: false });
+      const endDpadTouch = (e) => {
+        e.preventDefault();
+        let stillActive = false;
+        for (let i = 0; i < e.touches.length; i++) {
+          if (e.touches[i].identifier === activeTouchId) { stillActive = true; break; }
+        }
+        if (!stillActive) {
+          activeTouchId = null;
+          setDpadDirs(false, false, false, false);
+        }
+      };
+      dpad.addEventListener("touchend", endDpadTouch, { passive: false });
+      dpad.addEventListener("touchcancel", endDpadTouch, { passive: false });
+      // Mouse fallback for desktop Game Boy preview!
+      dpad.addEventListener("mousedown", (e) => { mouseDown = true; audio.unlock(); evalDpadPoint(e.clientX, e.clientY); });
+      window.addEventListener("mousemove", (e) => { if (mouseDown) evalDpadPoint(e.clientX, e.clientY); });
+      window.addEventListener("mouseup", () => { if (mouseDown) { mouseDown = false; setDpadDirs(false, false, false, false); } });
+    }
+
+    // Wire B & A Crimson Buttons with Authentic Nintendo Thumb-Roll Multi-Touch!
+    const setABState = (bDown, aDown) => {
+      setTouchKey("sprint", bDown);
+      setTouchKey("throwBtn", bDown);
+      setTouchKey("jump", aDown);
+      if (btnB) btnB.classList.toggle("pressed", bDown);
+      if (btnA) btnA.classList.toggle("pressed", aDown);
+    };
+
+    const evalABTouches = (touchList) => {
+      if (!btnB || !btnA) return;
+      const rB = btnB.getBoundingClientRect();
+      const rA = btnA.getBoundingClientRect();
+      const cxB = rB.left + rB.width / 2, cyB = rB.top + rB.height / 2, radB = rB.width * 0.72;
+      const cxA = rA.left + rA.width / 2, cyA = rA.top + rA.height / 2, radA = rA.width * 0.72;
+      let bDown = false, aDown = false;
+      for (let i = 0; i < touchList.length; i++) {
+        const t = touchList[i];
+        if (Math.hypot(t.clientX - cxB, t.clientY - cyB) <= radB) bDown = true;
+        if (Math.hypot(t.clientX - cxA, t.clientY - cyA) <= radA) aDown = true;
+      }
+      setABState(bDown, aDown);
+    };
+
+    if (abCluster) {
+      const handleABTouch = (e) => {
+        e.preventDefault();
+        audio.unlock();
+        evalABTouches(e.touches);
+      };
+      abCluster.addEventListener("touchstart", handleABTouch, { passive: false });
+      abCluster.addEventListener("touchmove", handleABTouch, { passive: false });
+      abCluster.addEventListener("touchend", handleABTouch, { passive: false });
+      abCluster.addEventListener("touchcancel", handleABTouch, { passive: false });
+      // Mouse fallback for desktop Game Boy preview!
+      if (btnB) {
+        btnB.addEventListener("mousedown", (e) => { e.preventDefault(); setABState(true, touchRaw.jump); });
+        window.addEventListener("mouseup", () => { if (touchRaw.sprint) setABState(false, touchRaw.jump); });
+      }
+      if (btnA) {
+        btnA.addEventListener("mousedown", (e) => { e.preventDefault(); setABState(touchRaw.sprint, true); });
+        window.addEventListener("mouseup", () => { if (touchRaw.jump) setABState(touchRaw.sprint, false); });
+      }
+    }
+
+    // Wire SWAP (Select) & START Rubber Pill Buttons
+    const wirePill = (el, keyName) => {
+      if (!el) return;
+      const down = (e) => { e.preventDefault(); setTouchKey(keyName, true); el.classList.add("pressed"); };
+      const up = (e) => { e.preventDefault(); setTouchKey(keyName, false); el.classList.remove("pressed"); };
+      el.addEventListener("touchstart", down, { passive: false });
+      el.addEventListener("touchend", up, { passive: false });
+      el.addEventListener("touchcancel", up, { passive: false });
+      el.addEventListener("mousedown", down);
+      el.addEventListener("mouseup", up);
+      el.addEventListener("mouseleave", () => { if (touchRaw[keyName]) { setTouchKey(keyName, false); el.classList.remove("pressed"); } });
+    };
+    wirePill(btnSel, "swap");
+    wirePill(btnStart, "pause");
+  })();
+
+  const isLeft = () => keys["ArrowLeft"] || keys["KeyA"] || padHeld.left || touchHeld.left;
+  const isRight = () => keys["ArrowRight"] || keys["KeyD"] || padHeld.right || touchHeld.right;
+  const isUp = () => keys["ArrowUp"] || keys["KeyW"] || padHeld.up || touchHeld.up;
+  const isDown = () => keys["ArrowDown"] || keys["KeyS"] || padHeld.down || touchHeld.down;
+  const isSprintHeld = () => keys["ShiftLeft"] || keys["ShiftRight"] || keys["KeyX"] || keys["KeyJ"] || padHeld.sprint || touchHeld.sprint;
+  const isThrowPressed = () => justPressed["KeyX"] || justPressed["KeyJ"] || padJust.throwBtn || touchJust.throwBtn;
+  const isSwapPressed = () => justPressed["Tab"] || justPressed["KeyC"] || padJust.swap || touchJust.swap;
+  const isConfirmPressed = () => justPressed["Enter"] || justPressed["Space"] || justPressed["KeyZ"] || padJust.jump || padJust.pause || touchJust.jump || touchJust.pause;
 
   // 4 Worlds x 5 Curated Best-of-Seeds Levels = Fixed 20-Level Campaign State
   let worldIdx = 0; // 0..3
@@ -1035,6 +1705,7 @@ function bootGame() {
 
   function update(dt) {
     pollGamepad();
+    syncTouchButtons();
     globalTime += dt;
     for (const f of bgSnow) {
       f.y = (f.y + f.sp * dt) % VIEW_H;
@@ -1050,7 +1721,7 @@ function bootGame() {
     }
     if (justPressed["Escape"]) {
       setMenuOpen(!menuOpen);
-    } else if (justPressed["KeyP"] || padJust.pause) {
+    } else if (justPressed["KeyP"] || padJust.pause || touchJust.pause) {
       if (menuOpen) setMenuOpen(false);
       else if (mode === "playing") mode = "paused";
       else if (mode === "paused") mode = "playing";
@@ -1144,15 +1815,15 @@ function bootGame() {
     const onClimbTile = onClimbMid || onClimbFoot;
 
     // Clean OG Mario Jump & Ladder Separation:
-    // - Space / Z / Gamepad A ALWAYS jump (never hijack into a ladder!)
+    // - Space / Z / Gamepad A / Game Boy A ALWAYS jump (never hijack into a ladder!)
     // - Up / W / D-Pad Up climbs when overlapping a ladder/pole while grounded or descending;
-    //   Keyboard Up/W also jumps when not on a ladder (Gamepad uses A to jump so D-Pad Up stays pure climb!)
-    const jumpHeld = keys["Space"] || keys["KeyZ"] || padHeld.jump || (!onClimbTile && !player.onLadder && (keys["ArrowUp"] || keys["KeyW"]));
+    //   Keyboard Up/W also jumps when not on a ladder (Gamepad & Game Boy use A so D-Pad Up stays pure climb!)
+    const jumpHeld = keys["Space"] || keys["KeyZ"] || padHeld.jump || touchHeld.jump || (!onClimbTile && !player.onLadder && (keys["ArrowUp"] || keys["KeyW"]));
     if (!jumpHeld) player.jumpReleased = true;
-    const rawJumpPress = justPressed["Space"] || justPressed["KeyZ"] || padJust.jump || (!onClimbTile && (justPressed["ArrowUp"] || justPressed["KeyW"]));
+    const rawJumpPress = justPressed["Space"] || justPressed["KeyZ"] || padJust.jump || touchJust.jump || (!onClimbTile && (justPressed["ArrowUp"] || justPressed["KeyW"]));
     const jumpPressed = rawJumpPress && player.jumpReleased;
 
-    const wantClimbUp = isUp() && onClimbMid && !keys["Space"] && !keys["KeyZ"] && !padHeld.jump && (player.onGround || player.vy >= 0);
+    const wantClimbUp = isUp() && onClimbMid && !keys["Space"] && !keys["KeyZ"] && !padHeld.jump && !touchHeld.jump && (player.onGround || player.vy >= 0);
     const wantClimbDown = isDown() && onClimbFoot && player.onGround;
     if (!player.onLadder && (wantClimbUp || wantClimbDown)) {
       player.onLadder = true;
@@ -1191,7 +1862,7 @@ function bootGame() {
     if (jumpPressed) player.jumpBuffer = 0.11;
     else player.jumpBuffer = Math.max(0, player.jumpBuffer - dt);
 
-    if (player.onGround && isDown() && (justPressed["Space"] || justPressed["KeyZ"] || padJust.jump) && player.jumpReleased) {
+    if (player.onGround && isDown() && (justPressed["Space"] || justPressed["KeyZ"] || padJust.jump || touchJust.jump) && player.jumpReleased) {
       const footT = Math.floor((player.y + player.h + 1) / TILE);
       const chFoot = tileAt(centerTX, footT);
       if (ONEWAY_SET.has(chFoot) || player.ridingSleigh) {
@@ -1209,7 +1880,7 @@ function bootGame() {
       player.x += (targetX - player.x) * Math.min(1, dt * 14);
       player.vy = isUp() ? -climbSpeed : isDown() ? climbSpeed : 0;
       player.vx = isLeft() ? -52 : isRight() ? 52 : 0;
-      if ((justPressed["Space"] || justPressed["KeyZ"] || padJust.jump) && player.jumpReleased) {
+      if ((justPressed["Space"] || justPressed["KeyZ"] || padJust.jump || touchJust.jump) && player.jumpReleased) {
         player.onLadder = false;
         player.vy = baseJump * 0.90;
         player.jumpBuffer = 0;
@@ -1877,6 +2548,12 @@ function bootGame() {
   if (btnResume) btnResume.onclick = () => { audio.unlock(); setMenuOpen(false); };
   const btnFullscreen = document.getElementById("btnFullscreen");
   if (btnFullscreen) btnFullscreen.onclick = () => { audio.unlock(); toggleFullscreen(); };
+  const btnGameBoy = document.getElementById("btnGameBoy");
+  if (btnGameBoy) btnGameBoy.onclick = () => {
+    audio.unlock();
+    gbModePref = gbModePref === "auto" ? "on" : (gbModePref === "on" ? "off" : "auto");
+    resizeCanvas();
+  };
 
   document.getElementById("btnCharSwap").onclick = () => { audio.unlock(); swapHero(); };
   document.getElementById("btnMusic").onclick = () => { audio.unlock(); toggleMusic(); };
