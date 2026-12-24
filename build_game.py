@@ -292,7 +292,7 @@ def build_game():
     background: linear-gradient(165deg, #32302d 0%, #262422 55%, #1f1e1c 100%);
     border: 2px solid #44413d;
     border-radius: 16px 16px 46px 16px;
-    padding: 14px 14px 18px;
+    padding: 10px 12px 12px;
     box-shadow:
       inset 0 2px 0 rgba(240, 240, 236, 0.08),
       inset 0 -4px 10px rgba(0, 0, 0, 0.45),
@@ -391,8 +391,8 @@ def build_game():
     flex-direction: column;
     justify-content: space-between;
     flex: 1;
-    min-height: 220px;
-    padding: 10px 4px 4px;
+    min-height: 176px;
+    padding: 4px 4px 2px;
     position: relative;
   }
   body.gb-active .gb-primary-row {
@@ -530,7 +530,7 @@ def build_game():
     align-items: center;
     justify-content: center;
     gap: 26px;
-    padding: 8px 0 4px;
+    padding: 2px 0 6px;
   }
   body.gb-active .gb-pill-slot {
     display: flex;
@@ -2714,20 +2714,60 @@ function bootGame() {
       ctx.fillStyle = f.color;
       ctx.fillRect(Math.round(f.x), Math.round(f.y), f.size, f.size);
     }
-    const vicFrames = [0, 1, 0, 3];
-    const vf = vicFrames[Math.floor(globalTime * 4) % 4];
-    ctx.drawImage(IMG.santa, vf * CHAR_W, 7 * CHAR_H, CHAR_W, CHAR_H, 116, 122, CHAR_W * 2, CHAR_H * 2);
-    ctx.drawImage(IMG.elf, vf * CHAR_W, 7 * CHAR_H, CHAR_W, CHAR_H, 172, 122, CHAR_W * 2, CHAR_H * 2);
 
-    drawPixelText(ctx, "MERRY KNIT-MAS!", VIEW_W / 2, 30, PAL.R, 2, "center", true);
-    drawPixelText(ctx, "ALL 4 WORLDS & 20 LEVELS CLEARED!", VIEW_W / 2, 54, PAL.W, 1, "center", true);
+    // Cozy Snowy Knit Village Celebration Diorama (grounded 1x native pixel scale!)
+    for (let x = 0; x < 20; x++) {
+      drawTile(x === 0 ? "terrain_tl" : x === 19 ? "terrain_tr" : "terrain_top", x * 16, 12 * 16);
+      drawTile(x === 0 ? "terrain_left" : x === 19 ? "terrain_right" : "terrain_center", x * 16, 13 * 16);
+    }
+    drawTile("prop_tree_tall_top", 20, 10 * 16);
+    drawTile("prop_tree_tall_bot", 20, 11 * 16);
+    drawTile("prop_lamp_top", 52, 10 * 16);
+    drawTile("prop_lamp_base", 52, 11 * 16);
+    drawTile("block_gift_teal", 76, 11 * 16);
+    drawTile("goal_door", 152, 11 * 16);
+    drawTile("block_gift_red", 228, 11 * 16);
+    drawTile("prop_lamp_top", 252, 10 * 16);
+    drawTile("prop_lamp_base", 252, 11 * 16);
+    drawTile("prop_tree_tall_top", 284, 10 * 16);
+    drawTile("prop_tree_tall_bot", 284, 11 * 16);
+
+    // Twinkling festive stars above the cottage!
+    const twinkle = Math.floor(globalTime * 4) % 2 === 0 ? "item_snowflake_0" : "item_snowflake_1";
+    const starBob = Math.round(Math.sin(globalTime * 3.5) * 2);
+    drawTile("item_star_white", 152, 9 * 16 + starBob);
+    drawTile(twinkle, 92, 9 * 16 - starBob);
+    drawTile(twinkle, 212, 9 * 16 - starBob);
+
+    // Santa & Elf celebrating cleanly on the snowy ground (exact knitted art, zero mutants!)
+    const sHop = Math.max(0, Math.sin(globalTime * 4.2)) * 8;
+    const sFrame = sHop > 2.5 ? 1 : (Math.floor(globalTime * 2) % 2 === 0 ? 2 : 0);
+    ctx.drawImage(IMG.santa, sFrame * CHAR_W, 7 * CHAR_H, CHAR_W, CHAR_H, 116, 12 * 16 - CHAR_H - Math.round(sHop), CHAR_W, CHAR_H);
+
+    const eHop = Math.max(0, Math.sin(globalTime * 4.2 + Math.PI)) * 12;
+    const eFrame = eHop > 2.5 ? 1 : (Math.floor(globalTime * 2) % 2 === 0 ? 0 : 2);
+    ctx.drawImage(IMG.elf, eFrame * CHAR_W, 7 * CHAR_H, CHAR_W, CHAR_H, 188, 12 * 16 - CHAR_H - Math.round(eHop), CHAR_W, CHAR_H);
+
+    // Celebratory Title & Framed Stats Banner
+    drawPixelText(ctx, "MERRY KNIT-MAS!", VIEW_W / 2, 18, PAL.R, 2, "center", true);
+    drawPixelText(ctx, "ALL 4 WORLDS & 20 LEVELS CLEARED!", VIEW_W / 2, 38, PAL.W, 1, "center", true);
+
+    ctx.fillStyle = PAL.K;
+    ctx.fillRect(28, 52, VIEW_W - 56, 58);
+    ctx.fillStyle = PAL.T;
+    ctx.fillRect(28, 52, VIEW_W - 56, 1);
+    ctx.fillRect(28, 109, VIEW_W - 56, 1);
+    ctx.fillRect(28, 52, 1, 58);
+    ctx.fillRect(VIEW_W - 29, 52, 1, 58);
 
     const starSum = starsByLevel.reduce((a, b) => a + b, 0);
-    drawPixelText(ctx, `SCORE: ${score}  COINS: ${totalCoins}  STARS: ${starSum}/60`, VIEW_W / 2, 76, PAL.S, 1, "center", false);
-    drawPixelText(ctx, "BEST-OF-SEEDS CURATED EDITION", VIEW_W / 2, 92, PAL.T, 1, "center", false);
+    const rank = starSum >= 55 ? "GRAND KNIT LEGEND!" : (starSum >= 35 ? "SWEATER CHAMPION!" : "HOLIDAY HERO!");
+    drawPixelText(ctx, `SCORE: ${score}   COINS: ${totalCoins}`, VIEW_W / 2, 62, PAL.S, 1, "center", false);
+    drawPixelText(ctx, `SECRET STARS: ${starSum} / 60`, VIEW_W / 2, 76, PAL.W, 1, "center", false);
+    drawPixelText(ctx, `RANK: ${rank}`, VIEW_W / 2, 92, PAL.R, 1, "center", false);
 
     if (Math.floor(globalTime * 2.5) % 2 === 0) {
-      drawPixelText(ctx, "PRESS SPACE, ENTER OR START", VIEW_W / 2, 194, PAL.W, 1, "center", true);
+      drawPixelText(ctx, "PRESS SPACE, ENTER OR START", VIEW_W / 2, 122, PAL.W, 1, "center", true);
     }
   }
 
@@ -2824,7 +2864,7 @@ function bootGame() {
   }
 
   loadLevel(0, 0, false);
-  mode = "title";
+  mode = (location.hash === "#ending") ? "game_complete" : "title";
   updateButtons();
   requestAnimationFrame(frame);
 }
