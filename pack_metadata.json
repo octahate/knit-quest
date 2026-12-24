@@ -1,0 +1,73 @@
+{
+  "name": "Sweater Pixel Art Pack",
+  "character_frame_size": [
+    16,
+    20
+  ],
+  "tile_size": [
+    16,
+    16
+  ],
+  "palette": [
+    {
+      "key": "K",
+      "name": "Heather Knit Charcoal",
+      "hex": "#242322",
+      "rgb": [
+        36,
+        35,
+        34
+      ]
+    },
+    {
+      "key": "R",
+      "name": "Cherry Sweater Crimson",
+      "hex": "#EE1E34",
+      "rgb": [
+        238,
+        30,
+        52
+      ]
+    },
+    {
+      "key": "T",
+      "name": "Petrol Spruce Teal",
+      "hex": "#2C7E8C",
+      "rgb": [
+        44,
+        126,
+        140
+      ]
+    },
+    {
+      "key": "S",
+      "name": "Warm Apricot Peach",
+      "hex": "#F0CAA2",
+      "rgb": [
+        240,
+        202,
+        162
+      ]
+    },
+    {
+      "key": "W",
+      "name": "Crisp Wool White",
+      "hex": "#F0F0EC",
+      "rgb": [
+        240,
+        240,
+        236
+      ]
+    }
+  ],
+  "sheets": {
+    "santa": "sprites/santa_sheet.png",
+    "elf": "sprites/elf_sheet.png",
+    "tileset": "tileset/tileset.png"
+  },
+  "counts": {
+    "santa_frames": 32,
+    "elf_frames": 32,
+    "tiles": 72
+  }
+}

@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Sweater Pixel Art Pack — Interactive Previewer</title>
+<style>
+  :root {
+    --bg: #171615;
+    --panel: #21201f;
+    --border: #363432;
+    --text: #f0f0ec;
+    --muted: #a29f99;
+    --red: #ee1e34;
+    --teal: #2c7e8c;
+    --cream: #f0caa2;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.45;
+  }
+  header {
+    padding: 18px 24px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    background: #1b1a19;
+  }
+  header h1 {
+    margin: 0;
+    font-size: 18px;
+    letter-spacing: 0.03em;
+  }
+  header h1 span { color: var(--red); }
+  .palette-bar {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .swatch {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 9px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 12px;
+    cursor: pointer;
+    transition: border-color .15s;
+  }
+  .swatch:hover { border-color: var(--cream); }
+  .swatch-dot {
+    width: 14px;
+    height: 14px;
+    border-radius: 3px;
+    border: 1px solid rgba(255,255,255,0.25);
+  }
+  .tabs {
+    display: flex;
+    gap: 6px;
+    padding: 12px 24px 0;
+    border-bottom: 1px solid var(--border);
+    background: #1b1a19;
+  }
+  .tab {
+    padding: 9px 16px;
+    background: transparent;
+    border: 1px solid transparent;
+    border-bottom: none;
+    border-radius: 8px 8px 0 0;
+    color: var(--muted);
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  .tab.active {
+    background: var(--bg);
+    color: var(--text);
+    border-color: var(--border);
+    margin-bottom: -1px;
+    padding-bottom: 10px;
+  }
+  main {
+    padding: 20px 24px 40px;
+    max-width: 1320px;
+    margin: 0 auto;
+  }
+  .section { display: none; }
+  .section.active { display: block; }
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 380px 1fr;
+    gap: 20px;
+    align-items: start;
+  }
+  @media (max-width: 900px) {
+    .grid-2 { grid-template-columns: 1fr; }
+  }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+  }
+  .card h2 {
+    margin: 0 0 12px;
+    font-size: 14px;
+    color: var(--cream);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 12px;
+    align-items: center;
+  }
+  button, select {
+    font: inherit;
+    font-size: 12px;
+    padding: 6px 11px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: #2b2928;
+    color: var(--text);
+    cursor: pointer;
+  }
+  button:hover { border-color: var(--teal); }
+  button.primary { background: var(--red); border-color: var(--red); color: #fff; font-weight: bold; }
+  button.active-btn { background: var(--teal); border-color: var(--teal); color: #fff; }
+  label { font-size: 12px; color: var(--muted); display: inline-flex; align-items: center; gap: 6px; }
+  canvas {
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+    display: block;
+  }
+  .stage-box {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 264px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    margin-bottom: 12px;
+    position: relative;
+    overflow: hidden;
+  }
+  .bg-charcoal { background: #242322; }
+  .bg-checker {
+    background-image:
+      linear-gradient(45deg, #32302e 25%, transparent 25%),
+      linear-gradient(-45deg, #32302e 25%, transparent 25%),
+      linear-gradient(45deg, transparent 75%, #32302e 75%),
+      linear-gradient(-45deg, transparent 75%, #32302e 75%);
+    background-size: 16px 16px;
+    background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+    background-color: #242322;
+  }
+  .bg-teal { background: #143940; }
+  .bg-white { background: #eceae3; }
+  .anim-list {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+  .strip-row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 10px;
+  }
+  .frame-thumb {
+    border: 2px solid var(--border);
+    border-radius: 6px;
+    padding: 4px;
+    background: #242322;
+    cursor: pointer;
+    text-align: center;
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .frame-thumb.active { border-color: var(--red); color: var(--text); }
+  .sheet-wrap {
+    overflow: auto;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px;
+    background: #242322;
+  }
+  .tile-meta {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 8px;
+  }
+  .tile-meta strong { color: var(--text); }
+  .sandbox-layout {
+    display: grid;
+    grid-template-columns: 310px 1fr;
+    gap: 16px;
+    align-items: start;
+  }
+  @media (max-width: 960px) {
+    .sandbox-layout { grid-template-columns: 1fr; }
+  }
+  .toast {
+    position: fixed;
+    bottom: 18px;
+    right: 18px;
+    background: var(--teal);
+    color: #fff;
+    padding: 8px 14px;
+    border-radius: 6px;
+    font-size: 12px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .2s;
+  }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<header>
+  <h1>SWEATER <span>16×20 / 16×16</span> PIXEL ART PACK</h1>
+  <div class="palette-bar" id="paletteBar"></div>
+</header>
+
+<div class="tabs">
+  <button class="tab active" data-tab="characters">Characters (Santa &amp; Elf · 16×20)</button>
+  <button class="tab" data-tab="tileset">Tileset &amp; Blocks (72 Tiles · 16×16)</button>
+  <button class="tab" data-tab="sandbox">Interactive Level &amp; Block Sandbox</button>
+</div>
+
+<main>
+  <!-- CHARACTERS TAB -->
+  <section class="section active" id="tab-characters">
+    <div class="grid-2">
+      <div class="card">
+        <h2>Live Sprite Animator (16×20)</h2>
+        <div class="controls">
+          <button id="btnSanta" class="active-btn">Santa (32f)</button>
+          <button id="btnElf">Elf (32f)</button>
+          <button id="btnFlip">Flip X</button>
+          <button id="btnPlayPause" class="primary">Pause</button>
+        </div>
+        <div class="stage-box bg-charcoal" id="charStageBox">
+          <canvas id="charCanvas" width="192" height="240"></canvas>
+        </div>
+        <div class="controls">
+          <label>FPS <input type="range" id="fpsSlider" min="1" max="16" value="6" /> <span id="fpsVal">6</span></label>
+          <label>BG
+            <select id="bgSelect">
+              <option value="bg-charcoal">Sweater Charcoal</option>
+              <option value="bg-checker">Transparent Checker</option>
+              <option value="bg-teal">Winter Night Teal</option>
+              <option value="bg-white">Light Paper</option>
+            </select>
+          </label>
+          <label><input type="checkbox" id="pixelGridToggle" checked /> Pixel Grid</label>
+        </div>
+        <div class="anim-list" id="animButtons"></div>
+        <div class="strip-row" id="frameStrip"></div>
+      </div>
+
+      <div class="card">
+        <h2 id="sheetTitle">Full Sprite Sheet (64×160 native @ 4×)</h2>
+        <p style="margin:0 0 10px;font-size:12px;color:var(--muted);">Click any cell to jump straight to that animation &amp; frame. Every row is one 4-frame animation on a 16×20 character grid.</p>
+        <div class="sheet-wrap">
+          <canvas id="fullCharSheet" width="256" height="640" style="cursor:pointer;"></canvas>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TILESET TAB -->
+  <section class="section" id="tab-tileset">
+    <div class="grid-2">
+      <div class="card">
+        <h2>Tile Inspector &amp; 3×3 Seamless Test</h2>
+        <div class="stage-box bg-charcoal" style="min-height:190px;gap:16px;padding:12px;">
+          <canvas id="tileZoom" width="160" height="160"></canvas>
+          <canvas id="tileRepeat" width="144" height="144" title="3x3 seamless repeat test"></canvas>
+        </div>
+        <div class="tile-meta" id="tileMeta"></div>
+        <p style="font-size:11px;color:var(--muted);margin-top:10px;">
+          Left: 10× pixel view. Right: 3×3 tiled repeat preview to verify horizontal &amp; vertical seams.
+        </p>
+      </div>
+      <div class="card">
+        <h2>Full Platformer Tileset (128×144 native, 8×9 = 72 tiles @ 4×)</h2>
+        <p style="margin:0 0 10px;font-size:12px;color:var(--muted);">Click any tile to inspect its name, grid position, and tiling seams.</p>
+        <div class="sheet-wrap">
+          <canvas id="fullTileset" width="512" height="576" style="cursor:pointer;"></canvas>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SANDBOX TAB -->
+  <section class="section" id="tab-sandbox">
+    <div class="sandbox-layout">
+      <div class="card">
+        <h2>Tile Palette (Click to Paint)</h2>
+        <div class="controls">
+          <button id="btnPresetScene" class="active-btn">Load Demo Level</button>
+          <button id="btnClearMap">Clear</button>
+          <button id="btnErase">Eraser</button>
+        </div>
+        <div class="sheet-wrap" style="padding:6px;">
+          <canvas id="sandboxPalette" width="256" height="288" style="cursor:pointer;"></canvas>
+        </div>
+        <div class="tile-meta" id="brushInfo" style="margin-top:8px;"></div>
+      </div>
+      <div class="card">
+        <h2>Live Platformer Block Tester (20×12 tiles @ 3×)</h2>
+        <div class="controls">
+          <span style="font-size:12px;color:var(--muted);">Left-click/drag to paint blocks · Right-click to erase · Animated Santa &amp; Elf patrol live!</span>
+        </div>
+        <div class="sheet-wrap" style="padding:8px;">
+          <canvas id="sandboxCanvas" width="960" height="576" style="cursor:crosshair;"></canvas>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="toast" id="toast">Copied!</div>
+
+<script>
+const PACK = {"palette": [{"key": "K", "name": "Heather Knit Charcoal", "hex": "#242322", "rgb": [36, 35, 34]}, {"key": "R", "name": "Cherry Sweater Crimson", "hex": "#EE1E34", "rgb": [238, 30, 52]}, {"key": "T", "name": "Petrol Spruce Teal", "hex": "#2C7E8C", "rgb": [44, 126, 140]}, {"key": "S", "name": "Warm Apricot Peach", "hex": "#F0CAA2", "rgb": [240, 202, 162]}, {"key": "W", "name": "Crisp Wool White", "hex": "#F0F0EC", "rgb": [240, 240, 236]}], "santa": {"name": "santa", "frame_width": 16, "frame_height": 20, "columns": 4, "rows": 8, "sheet_width": 64, "sheet_height": 160, "animations": [{"name": "idle", "row": 0, "fps": 4, "frame_count": 4, "frames": [{"x": 0, "y": 0, "w": 16, "h": 20}, {"x": 16, "y": 0, "w": 16, "h": 20}, {"x": 32, "y": 0, "w": 16, "h": 20}, {"x": 48, "y": 0, "w": 16, "h": 20}]}, {"name": "run", "row": 1, "fps": 8, "frame_count": 4, "frames": [{"x": 0, "y": 20, "w": 16, "h": 20}, {"x": 16, "y": 20, "w": 16, "h": 20}, {"x": 32, "y": 20, "w": 16, "h": 20}, {"x": 48, "y": 20, "w": 16, "h": 20}]}, {"name": "jump", "row": 2, "fps": 6, "frame_count": 4, "frames": [{"x": 0, "y": 40, "w": 16, "h": 20}, {"x": 16, "y": 40, "w": 16, "h": 20}, {"x": 32, "y": 40, "w": 16, "h": 20}, {"x": 48, "y": 40, "w": 16, "h": 20}]}, {"name": "climb", "row": 3, "fps": 6, "frame_count": 4, "frames": [{"x": 0, "y": 60, "w": 16, "h": 20}, {"x": 16, "y": 60, "w": 16, "h": 20}, {"x": 32, "y": 60, "w": 16, "h": 20}, {"x": 48, "y": 60, "w": 16, "h": 20}]}, {"name": "crouch_skid", "row": 4, "fps": 4, "frame_count": 4, "frames": [{"x": 0, "y": 80, "w": 16, "h": 20}, {"x": 16, "y": 80, "w": 16, "h": 20}, {"x": 32, "y": 80, "w": 16, "h": 20}, {"x": 48, "y": 80, "w": 16, "h": 20}]}, {"name": "action", "row": 5, "fps": 8, "frame_count": 4, "frames": [{"x": 0, "y": 100, "w": 16, "h": 20}, {"x": 16, "y": 100, "w": 16, "h": 20}, {"x": 32, "y": 100, "w": 16, "h": 20}, {"x": 48, "y": 100, "w": 16, "h": 20}]}, {"name": "hurt", "row": 6, "fps": 6, "frame_count": 4, "frames": [{"x": 0, "y": 120, "w": 16, "h": 20}, {"x": 16, "y": 120, "w": 16, "h": 20}, {"x": 32, "y": 120, "w": 16, "h": 20}, {"x": 48, "y": 120, "w": 16, "h": 20}]}, {"name": "victory", "row": 7, "fps": 5, "frame_count": 4, "frames": [{"x": 0, "y": 140, "w": 16, "h": 20}, {"x": 16, "y": 140, "w": 16, "h": 20}, {"x": 32, "y": 140, "w": 16, "h": 20}, {"x": 48, "y": 140, "w": 16, "h": 20}]}]}, "elf": {"name": "elf", "frame_width": 16, "frame_height": 20, "columns": 4, "rows": 8, "sheet_width": 64, "sheet_height": 160, "animations": [{"name": "idle", "row": 0, "fps": 4, "frame_count": 4, "frames": [{"x": 0, "y": 0, "w": 16, "h": 20}, {"x": 16, "y": 0, "w": 16, "h": 20}, {"x": 32, "y": 0, "w": 16, "h": 20}, {"x": 48, "y": 0, "w": 16, "h": 20}]}, {"name": "run", "row": 1, "fps": 8, "frame_count": 4, "frames": [{"x": 0, "y": 20, "w": 16, "h": 20}, {"x": 16, "y": 20, "w": 16, "h": 20}, {"x": 32, "y": 20, "w": 16, "h": 20}, {"x": 48, "y": 20, "w": 16, "h": 20}]}, {"name": "jump", "row": 2, "fps": 6, "frame_count": 4, "frames": [{"x": 0, "y": 40, "w": 16, "h": 20}, {"x": 16, "y": 40, "w": 16, "h": 20}, {"x": 32, "y": 40, "w": 16, "h": 20}, {"x": 48, "y": 40, "w": 16, "h": 20}]}, {"name": "climb", "row": 3, "fps": 6, "frame_count": 4, "frames": [{"x": 0, "y": 60, "w": 16, "h": 20}, {"x": 16, "y": 60, "w": 16, "h": 20}, {"x": 32, "y": 60, "w": 16, "h": 20}, {"x": 48, "y": 60, "w": 16, "h": 20}]}, {"name": "crouch_skid", "row": 4, "fps": 4, "frame_count": 4, "frames": [{"x": 0, "y": 80, "w": 16, "h": 20}, {"x": 16, "y": 80, "w": 16, "h": 20}, {"x": 32, "y": 80, "w": 16, "h": 20}, {"x": 48, "y": 80, "w": 16, "h": 20}]}, {"name": "action", "row": 5, "fps": 8, "frame_count": 4, "frames": [{"x": 0, "y": 100, "w": 16, "h": 20}, {"x": 16, "y": 100, "w": 16, "h": 20}, {"x": 32, "y": 100, "w": 16, "h": 20}, {"x": 48, "y": 100, "w": 16, "h": 20}]}, {"name": "hurt", "row": 6, "fps": 6, "frame_count": 4, "frames": [{"x": 0, "y": 120, "w": 16, "h": 20}, {"x": 16, "y": 120, "w": 16, "h": 20}, {"x": 32, "y": 120, "w": 16, "h": 20}, {"x": 48, "y": 120, "w": 16, "h": 20}]}, {"name": "victory", "row": 7, "fps": 5, "frame_count": 4, "frames": [{"x": 0, "y": 140, "w": 16, "h": 20}, {"x": 16, "y": 140, "w": 16, "h": 20}, {"x": 32, "y": 140, "w": 16, "h": 20}, {"x": 48, "y": 140, "w": 16, "h": 20}]}]}, "tileset": {"name": "sweater_tileset", "tile_width": 16, "tile_height": 16, "columns": 8, "rows": 9, "sheet_width": 128, "sheet_height": 144, "categories": [{"name": "horizontal_platforms", "row": 0}, {"name": "terrain_3x3", "row": 1}, {"name": "vertical_blocks", "row": 2}, {"name": "beams_and_ladders", "row": 3}, {"name": "interactive_blocks", "row": 4}, {"name": "hazards_and_moving", "row": 5}, {"name": "collectibles", "row": 6}, {"name": "scenery_props", "row": 7}, {"name": "bg_and_hud", "row": 8}], "tiles": [{"id": 0, "name": "plat_snow_left", "category": "horizontal_platforms", "description": "Horizontal snow-capped platform \u2014 left cap", "col": 0, "row": 0, "x": 0, "y": 0, "w": 16, "h": 16}, {"id": 1, "name": "plat_snow_mid_a", "category": "horizontal_platforms", "description": "Horizontal snow-capped platform \u2014 middle A (seamless)", "col": 1, "row": 0, "x": 16, "y": 0, "w": 16, "h": 16}, {"id": 2, "name": "plat_snow_mid_b", "category": "horizontal_platforms", "description": "Horizontal snow-capped platform \u2014 middle B variant (seamless)", "col": 2, "row": 0, "x": 32, "y": 0, "w": 16, "h": 16}, {"id": 3, "name": "plat_snow_right", "category": "horizontal_platforms", "description": "Horizontal snow-capped platform \u2014 right cap", "col": 3, "row": 0, "x": 48, "y": 0, "w": 16, "h": 16}, {"id": 4, "name": "plat_snow_single", "category": "horizontal_platforms", "description": "Standalone 1x1 snow-capped block", "col": 4, "row": 0, "x": 64, "y": 0, "w": 16, "h": 16}, {"id": 5, "name": "oneway_left", "category": "horizontal_platforms", "description": "Thin one-way horizontal knit platform \u2014 left", "col": 5, "row": 0, "x": 80, "y": 0, "w": 16, "h": 16}, {"id": 6, "name": "oneway_mid", "category": "horizontal_platforms", "description": "Thin one-way horizontal knit platform \u2014 middle (seamless)", "col": 6, "row": 0, "x": 96, "y": 0, "w": 16, "h": 16}, {"id": 7, "name": "oneway_right", "category": "horizontal_platforms", "description": "Thin one-way horizontal knit platform \u2014 right", "col": 7, "row": 0, "x": 112, "y": 0, "w": 16, "h": 16}, {"id": 8, "name": "terrain_tl", "category": "terrain_3x3", "description": "Solid terrain \u2014 top-left corner", "col": 0, "row": 1, "x": 0, "y": 16, "w": 16, "h": 16}, {"id": 9, "name": "terrain_top", "category": "terrain_3x3", "description": "Solid terrain \u2014 top edge (seamless horizontal)", "col": 1, "row": 1, "x": 16, "y": 16, "w": 16, "h": 16}, {"id": 10, "name": "terrain_tr", "category": "terrain_3x3", "description": "Solid terrain \u2014 top-right corner", "col": 2, "row": 1, "x": 32, "y": 16, "w": 16, "h": 16}, {"id": 11, "name": "terrain_left", "category": "terrain_3x3", "description": "Solid terrain \u2014 left vertical wall (seamless vertical)", "col": 3, "row": 1, "x": 48, "y": 16, "w": 16, "h": 16}, {"id": 12, "name": "terrain_center", "category": "terrain_3x3", "description": "Solid terrain \u2014 center fill (seamless H & V)", "col": 4, "row": 1, "x": 64, "y": 16, "w": 16, "h": 16}, {"id": 13, "name": "terrain_right", "category": "terrain_3x3", "description": "Solid terrain \u2014 right vertical wall (seamless vertical)", "col": 5, "row": 1, "x": 80, "y": 16, "w": 16, "h": 16}, {"id": 14, "name": "terrain_bl", "category": "terrain_3x3", "description": "Solid terrain \u2014 bottom-left corner", "col": 6, "row": 1, "x": 96, "y": 16, "w": 16, "h": 16}, {"id": 15, "name": "terrain_bottom", "category": "terrain_3x3", "description": "Solid terrain \u2014 bottom edge (seamless horizontal)", "col": 7, "row": 1, "x": 112, "y": 16, "w": 16, "h": 16}, {"id": 16, "name": "terrain_br", "category": "vertical_blocks", "description": "Solid terrain \u2014 bottom-right corner", "col": 0, "row": 2, "x": 0, "y": 32, "w": 16, "h": 16}, {"id": 17, "name": "v_chimney_top", "category": "vertical_blocks", "description": "Vertical red brick chimney \u2014 top cap", "col": 1, "row": 2, "x": 16, "y": 32, "w": 16, "h": 16}, {"id": 18, "name": "v_chimney_mid", "category": "vertical_blocks", "description": "Vertical red brick chimney \u2014 middle (seamless vertical)", "col": 2, "row": 2, "x": 32, "y": 32, "w": 16, "h": 16}, {"id": 19, "name": "v_chimney_base", "category": "vertical_blocks", "description": "Vertical red brick chimney \u2014 base", "col": 3, "row": 2, "x": 48, "y": 32, "w": 16, "h": 16}, {"id": 20, "name": "v_teal_top", "category": "vertical_blocks", "description": "Vertical teal knit column \u2014 top cap", "col": 4, "row": 2, "x": 64, "y": 32, "w": 16, "h": 16}, {"id": 21, "name": "v_teal_mid", "category": "vertical_blocks", "description": "Vertical teal knit column \u2014 middle (seamless vertical)", "col": 5, "row": 2, "x": 80, "y": 32, "w": 16, "h": 16}, {"id": 22, "name": "v_teal_base", "category": "vertical_blocks", "description": "Vertical teal knit column \u2014 base", "col": 6, "row": 2, "x": 96, "y": 32, "w": 16, "h": 16}, {"id": 23, "name": "v_candycane_pole", "category": "vertical_blocks", "description": "Vertical candy-cane pole (seamless vertical)", "col": 7, "row": 2, "x": 112, "y": 32, "w": 16, "h": 16}, {"id": 24, "name": "h_candycane_left", "category": "beams_and_ladders", "description": "Horizontal candy-cane beam \u2014 left cap", "col": 0, "row": 3, "x": 0, "y": 48, "w": 16, "h": 16}, {"id": 25, "name": "h_candycane_mid", "category": "beams_and_ladders", "description": "Horizontal candy-cane beam \u2014 middle (seamless horizontal)", "col": 1, "row": 3, "x": 16, "y": 48, "w": 16, "h": 16}, {"id": 26, "name": "h_candycane_right", "category": "beams_and_ladders", "description": "Horizontal candy-cane beam \u2014 right cap", "col": 2, "row": 3, "x": 32, "y": 48, "w": 16, "h": 16}, {"id": 27, "name": "h_brick_left", "category": "beams_and_ladders", "description": "Horizontal snow-capped red brick ledge \u2014 left cap (white mortar knit stone)", "col": 3, "row": 3, "x": 48, "y": 48, "w": 16, "h": 16}, {"id": 28, "name": "h_brick_mid", "category": "beams_and_ladders", "description": "Horizontal snow-capped red brick ledge \u2014 middle (seamless horizontal)", "col": 4, "row": 3, "x": 64, "y": 48, "w": 16, "h": 16}, {"id": 29, "name": "h_brick_right", "category": "beams_and_ladders", "description": "Horizontal snow-capped red brick ledge \u2014 right cap", "col": 5, "row": 3, "x": 80, "y": 48, "w": 16, "h": 16}, {"id": 30, "name": "ladder_top", "category": "beams_and_ladders", "description": "Festive ladder \u2014 top", "col": 6, "row": 3, "x": 96, "y": 48, "w": 16, "h": 16}, {"id": 31, "name": "ladder_mid", "category": "beams_and_ladders", "description": "Festive ladder \u2014 middle (seamless vertical)", "col": 7, "row": 3, "x": 112, "y": 48, "w": 16, "h": 16}, {"id": 32, "name": "block_gift_red", "category": "interactive_blocks", "description": "Full-detail snow-capped red stone/gift block (sweater Photo 3 motif)", "col": 0, "row": 4, "x": 0, "y": 64, "w": 16, "h": 16}, {"id": 33, "name": "block_gift_teal", "category": "interactive_blocks", "description": "Full-detail teal gift box block (sweater Photo 4 motif)", "col": 1, "row": 4, "x": 16, "y": 64, "w": 16, "h": 16}, {"id": 34, "name": "block_mystery", "category": "interactive_blocks", "description": "Mystery '?' present block", "col": 2, "row": 4, "x": 32, "y": 64, "w": 16, "h": 16}, {"id": 35, "name": "block_empty", "category": "interactive_blocks", "description": "Used / empty bolted block", "col": 3, "row": 4, "x": 48, "y": 64, "w": 16, "h": 16}, {"id": 36, "name": "block_breakable", "category": "interactive_blocks", "description": "Breakable crimson knit-stone block (white mortar)", "col": 4, "row": 4, "x": 64, "y": 64, "w": 16, "h": 16}, {"id": 37, "name": "block_cracked_ice", "category": "interactive_blocks", "description": "Fragile cracked teal ice block", "col": 5, "row": 4, "x": 80, "y": 64, "w": 16, "h": 16}, {"id": 38, "name": "block_spring_idle", "category": "interactive_blocks", "description": "Spring / bounce pad \u2014 idle", "col": 6, "row": 4, "x": 96, "y": 64, "w": 16, "h": 16}, {"id": 39, "name": "block_spring_bounce", "category": "interactive_blocks", "description": "Spring / bounce pad \u2014 extended", "col": 7, "row": 4, "x": 112, "y": 64, "w": 16, "h": 16}, {"id": 40, "name": "moving_sleigh_left", "category": "hazards_and_moving", "description": "Moving sleigh platform \u2014 left", "col": 0, "row": 5, "x": 0, "y": 80, "w": 16, "h": 16}, {"id": 41, "name": "moving_sleigh_mid", "category": "hazards_and_moving", "description": "Moving sleigh platform \u2014 middle (seamless)", "col": 1, "row": 5, "x": 16, "y": 80, "w": 16, "h": 16}, {"id": 42, "name": "moving_sleigh_right", "category": "hazards_and_moving", "description": "Moving sleigh platform \u2014 right", "col": 2, "row": 5, "x": 32, "y": 80, "w": 16, "h": 16}, {"id": 43, "name": "spikes_up", "category": "hazards_and_moving", "description": "Icicle spikes \u2014 pointing UP", "col": 3, "row": 5, "x": 48, "y": 80, "w": 16, "h": 16}, {"id": 44, "name": "spikes_down", "category": "hazards_and_moving", "description": "Icicle spikes \u2014 pointing DOWN (ceiling)", "col": 4, "row": 5, "x": 64, "y": 80, "w": 16, "h": 16}, {"id": 45, "name": "spikes_left", "category": "hazards_and_moving", "description": "Icicle spikes \u2014 pointing LEFT (right wall)", "col": 5, "row": 5, "x": 80, "y": 80, "w": 16, "h": 16}, {"id": 46, "name": "spikes_right", "category": "hazards_and_moving", "description": "Icicle spikes \u2014 pointing RIGHT (left wall)", "col": 6, "row": 5, "x": 96, "y": 80, "w": 16, "h": 16}, {"id": 47, "name": "checkpoint_flag", "category": "hazards_and_moving", "description": "North Pole checkpoint post", "col": 7, "row": 5, "x": 112, "y": 80, "w": 16, "h": 16}, {"id": 48, "name": "item_candycane", "category": "collectibles", "description": "Exact sweater candy cane (10 alternating stripes)", "col": 0, "row": 6, "x": 0, "y": 96, "w": 16, "h": 16}, {"id": 49, "name": "item_ring_0", "category": "collectibles", "description": "Exact sweater vertical red coin \u2014 frame 0", "col": 1, "row": 6, "x": 16, "y": 96, "w": 16, "h": 16}, {"id": 50, "name": "item_ring_1", "category": "collectibles", "description": "Sweater vertical red coin \u2014 spin frame 1", "col": 2, "row": 6, "x": 32, "y": 96, "w": 16, "h": 16}, {"id": 51, "name": "item_ring_2", "category": "collectibles", "description": "Sweater vertical red coin \u2014 spin frame 2 (edge-on)", "col": 3, "row": 6, "x": 48, "y": 96, "w": 16, "h": 16}, {"id": 52, "name": "item_snowflake_0", "category": "collectibles", "description": "Exact sweater red snowflake / star \u2014 frame 0", "col": 4, "row": 6, "x": 64, "y": 96, "w": 16, "h": 16}, {"id": 53, "name": "item_snowflake_1", "category": "collectibles", "description": "Sweater red snowflake / star \u2014 twinkle frame 1", "col": 5, "row": 6, "x": 80, "y": 96, "w": 16, "h": 16}, {"id": 54, "name": "item_star_white", "category": "collectibles", "description": "Exact sweater 9x7 thin-ray white tree star", "col": 6, "row": 6, "x": 96, "y": 96, "w": 16, "h": 16}, {"id": 55, "name": "item_mini_gift", "category": "collectibles", "description": "Mini bobbing teal gift pickup", "col": 7, "row": 6, "x": 112, "y": 96, "w": 16, "h": 16}, {"id": 56, "name": "prop_tree_small", "category": "scenery_props", "description": "Exact sweater Christmas tree + 9x7 thin-ray white star", "col": 0, "row": 7, "x": 0, "y": 112, "w": 16, "h": 16}, {"id": 57, "name": "prop_tree_tall_top", "category": "scenery_props", "description": "Tall Christmas tree \u2014 top half (exact 9x7 star)", "col": 1, "row": 7, "x": 16, "y": 112, "w": 16, "h": 16}, {"id": 58, "name": "prop_tree_tall_bot", "category": "scenery_props", "description": "Tall Christmas tree \u2014 bottom half (notched teal boughs)", "col": 2, "row": 7, "x": 32, "y": 112, "w": 16, "h": 16}, {"id": 59, "name": "prop_snowdrift_left", "category": "scenery_props", "description": "Snowdrift mound \u2014 left slope", "col": 3, "row": 7, "x": 48, "y": 112, "w": 16, "h": 16}, {"id": 60, "name": "prop_snowdrift_right", "category": "scenery_props", "description": "Snowdrift mound \u2014 right slope", "col": 4, "row": 7, "x": 64, "y": 112, "w": 16, "h": 16}, {"id": 61, "name": "prop_signpost", "category": "scenery_props", "description": "Festive arrow signpost", "col": 5, "row": 7, "x": 80, "y": 112, "w": 16, "h": 16}, {"id": 62, "name": "prop_lamp_top", "category": "scenery_props", "description": "North Pole star lantern \u2014 top", "col": 6, "row": 7, "x": 96, "y": 112, "w": 16, "h": 16}, {"id": 63, "name": "prop_lamp_base", "category": "scenery_props", "description": "North Pole star lantern \u2014 pole & base", "col": 7, "row": 7, "x": 112, "y": 112, "w": 16, "h": 16}, {"id": 64, "name": "bg_knit_dark", "category": "bg_and_hud", "description": "Seamless charcoal sweater knit background", "col": 0, "row": 8, "x": 0, "y": 128, "w": 16, "h": 16}, {"id": 65, "name": "bg_snowfall_a", "category": "bg_and_hud", "description": "Seamless snowfall night background A", "col": 1, "row": 8, "x": 16, "y": 128, "w": 16, "h": 16}, {"id": 66, "name": "bg_snowfall_b", "category": "bg_and_hud", "description": "Seamless starry festive background B", "col": 2, "row": 8, "x": 32, "y": 128, "w": 16, "h": 16}, {"id": 67, "name": "hud_heart_full", "category": "bg_and_hud", "description": "HUD Heart \u2014 full", "col": 3, "row": 8, "x": 48, "y": 128, "w": 16, "h": 16}, {"id": 68, "name": "hud_heart_empty", "category": "bg_and_hud", "description": "HUD Heart \u2014 empty", "col": 4, "row": 8, "x": 64, "y": 128, "w": 16, "h": 16}, {"id": 69, "name": "hud_santa_icon", "category": "bg_and_hud", "description": "HUD Santa life icon (mini hat)", "col": 5, "row": 8, "x": 80, "y": 128, "w": 16, "h": 16}, {"id": 70, "name": "hud_elf_icon", "category": "bg_and_hud", "description": "HUD Elf life icon (mini striped hat)", "col": 6, "row": 8, "x": 96, "y": 128, "w": 16, "h": 16}, {"id": 71, "name": "goal_door", "category": "bg_and_hud", "description": "Festive exit door / cozy cottage portal", "col": 7, "row": 8, "x": 112, "y": 128, "w": 16, "h": 16}]}};
+const CHAR_W = 16, CHAR_H = 20;
+const IMG_SRC = {
+  santa: "data:image/png;base64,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",
+  elf: "data:image/png;base64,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",
+  tileset: "data:image/png;base64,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",
+};
+
+const images = {};
+let loadedCount = 0;
+for (const [k, src] of Object.entries(IMG_SRC)) {
+  const img = new Image();
+  img.onload = () => {
+    images[k] = img;
+    loadedCount++;
+    if (loadedCount === 3) initApp();
+  };
+  img.src = src;
+}
+
+function showToast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => t.classList.remove("show"), 1400);
+}
+
+const pBar = document.getElementById("paletteBar");
+for (const c of PACK.palette) {
+  const el = document.createElement("div");
+  el.className = "swatch";
+  el.title = `Click to copy ${c.hex}`;
+  el.innerHTML = `<span class="swatch-dot" style="background:${c.hex}"></span><strong>${c.key}</strong> ${c.hex}`;
+  el.onclick = () => {
+    navigator.clipboard?.writeText(c.hex);
+    showToast(`Copied ${c.name} (${c.hex})`);
+  };
+  pBar.appendChild(el);
+}
+
+document.querySelectorAll(".tab").forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll(".tab").forEach(b => b.classList.remove("active"));
+    document.querySelectorAll(".section").forEach(s => s.classList.remove("active"));
+    btn.classList.add("active");
+    document.getElementById("tab-" + btn.dataset.tab).classList.add("active");
+  };
+});
+
+function initApp() {
+  let activeChar = "santa";
+  let activeAnimIdx = 0;
+  let activeFrame = 0;
+  let playing = true;
+  let flipX = false;
+  let fps = 6;
+  let lastTick = 0;
+
+  const charCanvas = document.getElementById("charCanvas");
+  const charCtx = charCanvas.getContext("2d");
+  const fullCharCanvas = document.getElementById("fullCharSheet");
+  const fullCharCtx = fullCharCanvas.getContext("2d");
+
+  function currentMeta() { return PACK[activeChar]; }
+
+  function rebuildAnimButtons() {
+    const wrap = document.getElementById("animButtons");
+    wrap.innerHTML = "";
+    currentMeta().animations.forEach((a, idx) => {
+      const b = document.createElement("button");
+      b.textContent = `${idx}: ${a.name}`;
+      if (idx === activeAnimIdx) b.classList.add("active-btn");
+      b.onclick = () => {
+        activeAnimIdx = idx;
+        activeFrame = 0;
+        fps = a.fps;
+        document.getElementById("fpsSlider").value = fps;
+        document.getElementById("fpsVal").textContent = fps;
+        rebuildAnimButtons();
+        rebuildFrameStrip();
+        drawChar();
+        drawFullCharSheet();
+      };
+      wrap.appendChild(b);
+    });
+  }
+
+  function rebuildFrameStrip() {
+    const strip = document.getElementById("frameStrip");
+    strip.innerHTML = "";
+    const anim = currentMeta().animations[activeAnimIdx];
+    for (let f = 0; f < anim.frame_count; f++) {
+      const box = document.createElement("div");
+      box.className = "frame-thumb" + (f === activeFrame ? " active" : "");
+      const c = document.createElement("canvas");
+      c.width = CHAR_W * 3; c.height = CHAR_H * 3;
+      const ctx = c.getContext("2d");
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(images[activeChar], f * CHAR_W, anim.row * CHAR_H, CHAR_W, CHAR_H, 0, 0, CHAR_W * 3, CHAR_H * 3);
+      box.appendChild(c);
+      const lbl = document.createElement("div");
+      lbl.textContent = `f${f}`;
+      box.appendChild(lbl);
+      box.onclick = () => {
+        playing = false;
+        document.getElementById("btnPlayPause").textContent = "Play";
+        activeFrame = f;
+        rebuildFrameStrip();
+        drawChar();
+        drawFullCharSheet();
+      };
+      strip.appendChild(box);
+    }
+  }
+
+  function drawChar() {
+    const anim = currentMeta().animations[activeAnimIdx];
+    charCtx.clearRect(0, 0, charCanvas.width, charCanvas.height);
+    charCtx.imageSmoothingEnabled = false;
+    charCtx.save();
+    if (flipX) {
+      charCtx.translate(charCanvas.width, 0);
+      charCtx.scale(-1, 1);
+    }
+    charCtx.drawImage(images[activeChar], activeFrame * CHAR_W, anim.row * CHAR_H, CHAR_W, CHAR_H, 0, 0, 192, 240);
+    charCtx.restore();
+
+    if (document.getElementById("pixelGridToggle").checked) {
+      charCtx.strokeStyle = "rgba(255,255,255,0.09)";
+      charCtx.lineWidth = 1;
+      for (let i = 1; i < CHAR_W; i++) {
+        const p = i * 12 + 0.5;
+        charCtx.beginPath(); charCtx.moveTo(p, 0); charCtx.lineTo(p, 240); charCtx.stroke();
+      }
+      for (let j = 1; j < CHAR_H; j++) {
+        const p = j * 12 + 0.5;
+        charCtx.beginPath(); charCtx.moveTo(0, p); charCtx.lineTo(192, p); charCtx.stroke();
+      }
+    }
+  }
+
+  function drawFullCharSheet() {
+    const s = 4;
+    const sw = 4 * CHAR_W, sh = 8 * CHAR_H;
+    fullCharCtx.clearRect(0, 0, fullCharCanvas.width, fullCharCanvas.height);
+    fullCharCtx.imageSmoothingEnabled = false;
+    fullCharCtx.drawImage(images[activeChar], 0, 0, sw, sh, 0, 0, sw * s, sh * s);
+    fullCharCtx.strokeStyle = "rgba(255,255,255,0.12)";
+    for (let x = 0; x <= 4; x++) {
+      fullCharCtx.beginPath(); fullCharCtx.moveTo(x * CHAR_W * s, 0); fullCharCtx.lineTo(x * CHAR_W * s, sh * s); fullCharCtx.stroke();
+    }
+    for (let y = 0; y <= 8; y++) {
+      fullCharCtx.beginPath(); fullCharCtx.moveTo(0, y * CHAR_H * s); fullCharCtx.lineTo(sw * s, y * CHAR_H * s); fullCharCtx.stroke();
+    }
+    fullCharCtx.strokeStyle = "#ee1e34";
+    fullCharCtx.lineWidth = 2;
+    fullCharCtx.strokeRect(activeFrame * CHAR_W * s + 1, activeAnimIdx * CHAR_H * s + 1, CHAR_W * s - 2, CHAR_H * s - 2);
+    document.getElementById("sheetTitle").textContent = `${activeChar.toUpperCase()} Sprite Sheet (64×160 native @ 4×)`;
+  }
+
+  fullCharCanvas.onclick = (e) => {
+    const r = fullCharCanvas.getBoundingClientRect();
+    const col = Math.floor((e.clientX - r.left) / (CHAR_W * 4));
+    const row = Math.floor((e.clientY - r.top) / (CHAR_H * 4));
+    if (col >= 0 && col < 4 && row >= 0 && row < 8) {
+      activeAnimIdx = row;
+      activeFrame = col;
+      rebuildAnimButtons();
+      rebuildFrameStrip();
+      drawChar();
+      drawFullCharSheet();
+    }
+  };
+
+  document.getElementById("btnSanta").onclick = () => {
+    activeChar = "santa";
+    document.getElementById("btnSanta").classList.add("active-btn");
+    document.getElementById("btnElf").classList.remove("active-btn");
+    rebuildAnimButtons(); rebuildFrameStrip(); drawChar(); drawFullCharSheet();
+  };
+  document.getElementById("btnElf").onclick = () => {
+    activeChar = "elf";
+    document.getElementById("btnElf").classList.add("active-btn");
+    document.getElementById("btnSanta").classList.remove("active-btn");
+    rebuildAnimButtons(); rebuildFrameStrip(); drawChar(); drawFullCharSheet();
+  };
+  document.getElementById("btnFlip").onclick = (e) => {
+    flipX = !flipX;
+    e.target.classList.toggle("active-btn", flipX);
+    drawChar();
+  };
+  document.getElementById("btnPlayPause").onclick = (e) => {
+    playing = !playing;
+    e.target.textContent = playing ? "Pause" : "Play";
+  };
+  document.getElementById("fpsSlider").oninput = (e) => {
+    fps = Number(e.target.value);
+    document.getElementById("fpsVal").textContent = fps;
+  };
+  document.getElementById("bgSelect").onchange = (e) => {
+    document.getElementById("charStageBox").className = "stage-box " + e.target.value;
+  };
+  document.getElementById("pixelGridToggle").onchange = drawChar;
+
+  // ---------------- TILESET INSPECTOR ----------------
+  let selectedTileId = 0;
+  const fullTileCanvas = document.getElementById("fullTileset");
+  const fullTileCtx = fullTileCanvas.getContext("2d");
+  const tileZoomCanvas = document.getElementById("tileZoom");
+  const tileZoomCtx = tileZoomCanvas.getContext("2d");
+  const tileRepeatCanvas = document.getElementById("tileRepeat");
+  const tileRepeatCtx = tileRepeatCanvas.getContext("2d");
+
+  function drawTilesetInspector() {
+    const tile = PACK.tileset.tiles[selectedTileId];
+    fullTileCtx.clearRect(0, 0, fullTileCanvas.width, fullTileCanvas.height);
+    fullTileCtx.imageSmoothingEnabled = false;
+    fullTileCtx.drawImage(images.tileset, 0, 0, 128, 144, 0, 0, 512, 576);
+    fullTileCtx.strokeStyle = "rgba(255,255,255,0.12)";
+    fullTileCtx.lineWidth = 1;
+    for (let x = 0; x <= 8; x++) {
+      fullTileCtx.beginPath(); fullTileCtx.moveTo(x * 64, 0); fullTileCtx.lineTo(x * 64, 576); fullTileCtx.stroke();
+    }
+    for (let y = 0; y <= 9; y++) {
+      fullTileCtx.beginPath(); fullTileCtx.moveTo(0, y * 64); fullTileCtx.lineTo(512, y * 64); fullTileCtx.stroke();
+    }
+    fullTileCtx.strokeStyle = "#ee1e34";
+    fullTileCtx.lineWidth = 3;
+    fullTileCtx.strokeRect(tile.col * 64 + 1.5, tile.row * 64 + 1.5, 61, 61);
+
+    tileZoomCtx.clearRect(0, 0, 160, 160);
+    tileZoomCtx.imageSmoothingEnabled = false;
+    tileZoomCtx.drawImage(images.tileset, tile.x, tile.y, 16, 16, 0, 0, 160, 160);
+
+    tileRepeatCtx.clearRect(0, 0, 144, 144);
+    tileRepeatCtx.imageSmoothingEnabled = false;
+    for (let ry = 0; ry < 3; ry++) {
+      for (let rx = 0; rx < 3; rx++) {
+        tileRepeatCtx.drawImage(images.tileset, tile.x, tile.y, 16, 16, rx * 48, ry * 48, 48, 48);
+      }
+    }
+
+    document.getElementById("tileMeta").innerHTML =
+      `<strong>${tile.name}</strong> (#${tile.id})<br>` +
+      `${tile.description}<br>` +
+      `Category: <strong>${tile.category}</strong> · Grid: (${tile.col}, ${tile.row}) · Pixel Rect: (${tile.x}, ${tile.y}, 16, 16)`;
+  }
+
+  fullTileCanvas.onclick = (e) => {
+    const r = fullTileCanvas.getBoundingClientRect();
+    const col = Math.floor((e.clientX - r.left) / 64);
+    const row = Math.floor((e.clientY - r.top) / 64);
+    const id = row * 8 + col;
+    if (id >= 0 && id < PACK.tileset.tiles.length) {
+      selectedTileId = id;
+      drawTilesetInspector();
+    }
+  };
+
+  // ---------------- INTERACTIVE SANDBOX ----------------
+  const MAP_W = 20, MAP_H = 12;
+  let mapGrid = Array.from({ length: MAP_H }, () => Array(MAP_W).fill(-1));
+  let brushTile = 1;
+  const palCanvas = document.getElementById("sandboxPalette");
+  const palCtx = palCanvas.getContext("2d");
+  const sbCanvas = document.getElementById("sandboxCanvas");
+  const sbCtx = sbCanvas.getContext("2d");
+
+  const byName = Object.fromEntries(PACK.tileset.tiles.map(t => [t.name, t.id]));
+
+  function loadDemoLevel() {
+    mapGrid = Array.from({ length: MAP_H }, () => Array(MAP_W).fill(-1));
+    const set = (name, x, y) => { if (byName[name] !== undefined) mapGrid[y][x] = byName[name]; };
+    set("terrain_tl", 0, 10); for (let x = 1; x <= 5; x++) set("terrain_top", x, 10); set("terrain_tr", 6, 10);
+    set("terrain_left", 0, 11); for (let x = 1; x <= 5; x++) set("terrain_center", x, 11); set("terrain_right", 6, 11);
+    set("terrain_tl", 11, 10); for (let x = 12; x <= 18; x++) set("terrain_top", x, 10); set("terrain_tr", 19, 10);
+    set("terrain_left", 11, 11); for (let x = 12; x <= 18; x++) set("terrain_center", x, 11); set("terrain_right", 19, 11);
+    for (let x = 7; x <= 10; x++) set("spikes_up", x, 11);
+    set("moving_sleigh_left", 7, 9); set("moving_sleigh_mid", 8, 9); set("moving_sleigh_right", 9, 9);
+    set("v_teal_top", 1, 5); set("v_teal_mid", 1, 6); set("v_teal_mid", 1, 7); set("v_teal_mid", 1, 8); set("v_teal_base", 1, 9);
+    set("v_chimney_top", 18, 6); set("v_chimney_mid", 18, 7); set("v_chimney_mid", 18, 8); set("v_chimney_base", 18, 9);
+    set("plat_snow_left", 2, 6); set("plat_snow_mid_a", 3, 6); set("plat_snow_mid_b", 4, 6); set("plat_snow_right", 5, 6);
+    set("ladder_top", 6, 6); set("ladder_mid", 6, 7); set("ladder_mid", 6, 8); set("ladder_mid", 6, 9);
+    set("h_candycane_left", 8, 5); set("h_candycane_mid", 9, 5); set("h_candycane_mid", 10, 5); set("h_candycane_right", 11, 5);
+    set("oneway_left", 13, 4); set("oneway_mid", 14, 4); set("oneway_mid", 15, 4); set("oneway_right", 16, 4);
+    set("block_breakable", 12, 7); set("block_gift_red", 13, 7); set("block_mystery", 14, 7); set("block_gift_teal", 15, 7); set("block_cracked_ice", 16, 7);
+    set("v_candycane_pole", 11, 6); set("v_candycane_pole", 11, 7); set("v_candycane_pole", 11, 8); set("block_spring_idle", 12, 9);
+    set("prop_tree_small", 2, 9); set("prop_signpost", 4, 9);
+    set("prop_tree_tall_top", 14, 8); set("prop_tree_tall_bot", 14, 9);
+    set("prop_lamp_top", 16, 8); set("prop_lamp_base", 16, 9);
+    set("checkpoint_flag", 3, 5); set("goal_door", 15, 3);
+    set("item_candycane", 7, 4); set("item_ring_0", 9, 3); set("item_snowflake_0", 6, 3); set("item_mini_gift", 14, 6);
+  }
+
+  function drawSandboxPalette() {
+    palCtx.clearRect(0, 0, 256, 288);
+    palCtx.imageSmoothingEnabled = false;
+    palCtx.drawImage(images.tileset, 0, 0, 128, 144, 0, 0, 256, 288);
+    if (brushTile >= 0) {
+      const t = PACK.tileset.tiles[brushTile];
+      palCtx.strokeStyle = "#ee1e34";
+      palCtx.lineWidth = 2;
+      palCtx.strokeRect(t.col * 32 + 1, t.row * 32 + 1, 30, 30);
+      document.getElementById("brushInfo").innerHTML = `Brush: <strong>${t.name}</strong>`;
+    } else {
+      document.getElementById("brushInfo").innerHTML = `Brush: <strong>Eraser</strong>`;
+    }
+  }
+
+  palCanvas.onclick = (e) => {
+    const r = palCanvas.getBoundingClientRect();
+    const col = Math.floor((e.clientX - r.left) / 32);
+    const row = Math.floor((e.clientY - r.top) / 32);
+    const id = row * 8 + col;
+    if (id >= 0 && id < PACK.tileset.tiles.length) {
+      brushTile = id;
+      drawSandboxPalette();
+    }
+  };
+
+  let painting = false;
+  let eraseDrag = false;
+  function paintAt(e) {
+    const r = sbCanvas.getBoundingClientRect();
+    const x = Math.floor((e.clientX - r.left) / 48);
+    const y = Math.floor((e.clientY - r.top) / 48);
+    if (x >= 0 && x < MAP_W && y >= 0 && y < MAP_H) {
+      mapGrid[y][x] = eraseDrag ? -1 : brushTile;
+    }
+  }
+  sbCanvas.oncontextmenu = e => e.preventDefault();
+  sbCanvas.onmousedown = e => { painting = true; eraseDrag = (e.button === 2); paintAt(e); };
+  sbCanvas.onmousemove = e => { if (painting) paintAt(e); };
+  window.addEventListener("mouseup", () => { painting = false; });
+
+  document.getElementById("btnPresetScene").onclick = loadDemoLevel;
+  document.getElementById("btnClearMap").onclick = () => {
+    mapGrid = Array.from({ length: MAP_H }, () => Array(MAP_W).fill(-1));
+  };
+  document.getElementById("btnErase").onclick = () => { brushTile = -1; drawSandboxPalette(); };
+
+  function drawSandbox(now) {
+    sbCtx.fillStyle = "#242322";
+    sbCtx.fillRect(0, 0, sbCanvas.width, sbCanvas.height);
+    sbCtx.imageSmoothingEnabled = false;
+    const bgA = PACK.tileset.tiles[byName["bg_snowfall_a"]];
+    const bgB = PACK.tileset.tiles[byName["bg_snowfall_b"]];
+    for (let y = 0; y < MAP_H; y++) {
+      for (let x = 0; x < MAP_W; x++) {
+        if ((x * 7 + y * 13) % 5 === 0) sbCtx.drawImage(images.tileset, bgB.x, bgB.y, 16, 16, x * 48, y * 48, 48, 48);
+        else if ((x + y) % 2 === 0) sbCtx.drawImage(images.tileset, bgA.x, bgA.y, 16, 16, x * 48, y * 48, 48, 48);
+      }
+    }
+    sbCtx.strokeStyle = "rgba(255,255,255,0.05)";
+    for (let x = 0; x <= MAP_W; x++) { sbCtx.beginPath(); sbCtx.moveTo(x * 48, 0); sbCtx.lineTo(x * 48, 576); sbCtx.stroke(); }
+    for (let y = 0; y <= MAP_H; y++) { sbCtx.beginPath(); sbCtx.moveTo(0, y * 48); sbCtx.lineTo(960, y * 48); sbCtx.stroke(); }
+
+    for (let y = 0; y < MAP_H; y++) {
+      for (let x = 0; x < MAP_W; x++) {
+        const id = mapGrid[y][x];
+        if (id >= 0) {
+          const t = PACK.tileset.tiles[id];
+          sbCtx.drawImage(images.tileset, t.x, t.y, 16, 16, x * 48, y * 48, 48, 48);
+        }
+      }
+    }
+
+    // Live animated 16x20 actors (48x60 at 3x, feet planted squarely on tiles!)
+    const tSec = now / 1000;
+    const runFrame = Math.floor(tSec * 8) % 4;
+    const idleFrame = Math.floor(tSec * 4) % 4;
+    const patrolX = 2.2 + ((Math.sin(tSec * 1.4) + 1) / 2) * 2.2;
+    const dir = Math.cos(tSec * 1.4) >= 0 ? 1 : -1;
+
+    sbCtx.save();
+    if (dir < 0) {
+      sbCtx.translate(patrolX * 48 + 48, 6 * 48 - 60);
+      sbCtx.scale(-1, 1);
+      sbCtx.drawImage(images.santa, runFrame * CHAR_W, CHAR_H, CHAR_W, CHAR_H, 0, 0, 48, 60);
+    } else {
+      sbCtx.drawImage(images.santa, runFrame * CHAR_W, CHAR_H, CHAR_W, CHAR_H, patrolX * 48, 6 * 48 - 60, 48, 60);
+    }
+    sbCtx.restore();
+
+    sbCtx.drawImage(images.santa, idleFrame * CHAR_W, 0, CHAR_W, CHAR_H, 3 * 48, 10 * 48 - 60, 48, 60);
+
+    const bouncePhase = (tSec * 1.2) % 1;
+    const jumpArc = Math.sin(bouncePhase * Math.PI);
+    const elfY = (5 - jumpArc * 1.6) * 48 - 60;
+    const elfJumpFrame = bouncePhase < 0.15 ? 0 : bouncePhase < 0.45 ? 1 : bouncePhase < 0.72 ? 2 : 3;
+    sbCtx.drawImage(images.elf, elfJumpFrame * CHAR_W, 2 * CHAR_H, CHAR_W, CHAR_H, 9.5 * 48, elfY, 48, 60);
+  }
+
+  function loop(now) {
+    if (playing && now - lastTick >= 1000 / fps) {
+      lastTick = now;
+      activeFrame = (activeFrame + 1) % 4;
+      drawChar();
+      drawFullCharSheet();
+      document.querySelectorAll(".frame-thumb").forEach((el, i) => el.classList.toggle("active", i === activeFrame));
+    }
+    drawSandbox(now);
+    requestAnimationFrame(loop);
+  }
+
+  rebuildAnimButtons();
+  rebuildFrameStrip();
+  drawChar();
+  drawFullCharSheet();
+  drawTilesetInspector();
+  loadDemoLevel();
+  drawSandboxPalette();
+  requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
