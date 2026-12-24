@@ -267,6 +267,7 @@ def build_game():
     image-rendering: crisp-edges;
     display: block;
     background: var(--K);
+    outline: none;
   }
   /* Desktop default: Game Boy shell wrappers are transparent so canvas stays 100% pure full-viewport */
   .gb-shell, .gb-screen-bezel, .gb-screen-row, .gb-screen-well { display: contents; }
@@ -1467,7 +1468,7 @@ function bootGame() {
   let iceState = [];
   let springState = [];
   let entities = {
-    coins: [], candies: [], stars: [], sleighs: [], enemies: [],
+    coins: [], candies: [], stars: [], sleighs: [], enemies: [], icicles: [],
     projectiles: [], particles: [], popups: [], checkpoints: [], decor: [], door: null,
   };
 
@@ -1501,10 +1502,10 @@ function bootGame() {
 
   let camX = 0;
 
-  const SOLID_SET = new Set(["#", "P", "B", "C", "V", "=", "?", "G", "R", "X", "E_USED", "U"]);
-  const ONEWAY_SET = new Set(["-"]);
+  const SOLID_SET = new Set(["#", "P", "B", "C", "V", "?", "G", "R", "X", "E_USED", "U"]);
+  const ONEWAY_SET = new Set(["-", "="]);
   const CLIMB_SET = new Set(["H", "|"]);
-  const HAZARD_SET = new Set(["^", "v"]);
+  const HAZARD_SET = new Set(["^"]);
 
   function tileAt(tx, ty) {
     if (tx < 0 || tx >= mapW) return "#";
@@ -1628,7 +1629,7 @@ function bootGame() {
     iceState = Array.from({ length: mapH }, () => Array.from({ length: mapW }, () => ({ state: 0, timer: 0 })));
     springState = Array.from({ length: mapH }, () => Array(mapW).fill(0));
     entities = {
-      coins: [], candies: [], stars: [], sleighs: [], enemies: [],
+      coins: [], candies: [], stars: [], sleighs: [], enemies: [], icicles: [],
       projectiles: [], particles: [], popups: [], checkpoints: [], decor: [], door: null,
     };
     stageStarsCollected = 0;
@@ -1678,6 +1679,9 @@ function bootGame() {
         } else if (ch === "D") {
           entities.door = { x: px, y: py };
           grid[y][x] = ".";
+        } else if (ch === "v") {
+          entities.icicles.push({ x: px, y: py, homeX: px, homeY: py, vy: 0, state: "idle", timer: 0 });
+          grid[y][x] = ".";
         } else if (ch === "t" || ch === "T" || ch === "L" || ch === ">") {
           entities.decor.push({ type: ch, x: px, y: py });
           grid[y][x] = ".";
@@ -1707,6 +1711,9 @@ function bootGame() {
     if (fullHeal) {
       player.hp = player.maxHp;
       player.shield = false;
+    }
+    for (const ic of entities.icicles) {
+      ic.x = ic.homeX; ic.y = ic.homeY; ic.vy = 0; ic.state = "idle"; ic.timer = 0;
     }
     camX = Math.max(0, Math.min(mapW * TILE - VIEW_W, player.x - VIEW_W * 0.35));
   }
@@ -2044,6 +2051,7 @@ function bootGame() {
     const footTY = Math.floor((player.y + player.h + 1) / TILE);
     const onClimbMid = CLIMB_SET.has(tileAt(centerTX, midTY));
     const onClimbFoot = CLIMB_SET.has(tileAt(centerTX, footTY));
+    const onPoleCap = ONEWAY_SET.has(tileAt(centerTX, footTY)) && CLIMB_SET.has(tileAt(centerTX, footTY + 1));
     const onClimbTile = onClimbMid || onClimbFoot;
 
     // Clean OG Mario Jump & Ladder Separation:
@@ -2056,12 +2064,13 @@ function bootGame() {
     const jumpPressed = rawJumpPress && player.jumpReleased;
 
     const wantClimbUp = isUp() && onClimbMid && !keys["Space"] && !keys["KeyZ"] && !padHeld.jump && !touchHeld.jump && (player.onGround || player.vy >= 0);
-    const wantClimbDown = isDown() && onClimbFoot && player.onGround;
+    const wantClimbDown = isDown() && (onClimbFoot || onPoleCap) && player.onGround;
     if (!player.onLadder && (wantClimbUp || wantClimbDown)) {
       player.onLadder = true;
       player.vx = 0; player.vy = 0;
+      if (wantClimbDown && onPoleCap) player.y += 4;
     }
-    if (player.onLadder && !onClimbTile) player.onLadder = false;
+    if (player.onLadder && !onClimbTile && !onPoleCap) player.onLadder = false;
 
     // =========================================================================
     // AUTHENTIC OG MARIO (SMB1 / SMB3 / SMW) PHYSICS CONSTANTS
@@ -2114,7 +2123,9 @@ function bootGame() {
       player.vx = isLeft() ? -52 : isRight() ? 52 : 0;
       if ((justPressed["Space"] || justPressed["KeyZ"] || padJust.jump || touchJust.jump) && player.jumpReleased) {
         player.onLadder = false;
-        player.vy = baseJump * 0.90;
+        player.vy = baseJump * 0.94;
+        if (isLeft()) { player.vx = -walkMax * 0.8; player.facing = -1; }
+        else if (isRight()) { player.vx = walkMax * 0.8; player.facing = 1; }
         player.jumpBuffer = 0;
         player.jumpReleased = false;
         audio.sfxJump();
@@ -2199,6 +2210,50 @@ function bootGame() {
     }
 
     const pxC = player.x + player.w / 2, pyC = player.y + player.h / 2;
+
+    // Active Falling Ceiling Icicles (tremble on approach, drop cleanly, shatter on impact!)
+    for (const ic of entities.icicles) {
+      if (ic.state === "idle") {
+        if (Math.abs(pxC - (ic.x + 8)) < 36 && player.y > ic.y - 4) {
+          ic.state = "shake";
+          ic.timer = 0.42;
+          spawnParticles(ic.x + 8, ic.y + 10, PAL.W, 3, 25);
+        }
+      } else if (ic.state === "shake") {
+        ic.timer -= dt;
+        if (Math.random() < 0.25) spawnParticles(ic.x + 8, ic.y + 12, PAL.W, 1, 18);
+        if (ic.timer <= 0) {
+          ic.state = "fall";
+          ic.vy = 25;
+        }
+      } else if (ic.state === "fall") {
+        ic.vy = Math.min(205, ic.vy + 520 * dt);
+        ic.y += ic.vy * dt;
+        if (Math.abs(pxC - (ic.x + 8)) < 9 && Math.abs(pyC - (ic.y + 8)) < 11) {
+          hurtPlayer(pxC < ic.x + 8 ? -1 : 1);
+          ic.state = "broken";
+          ic.timer = 5.5;
+          spawnParticles(ic.x + 8, ic.y + 8, PAL.W, 7, 75);
+          spawnParticles(ic.x + 8, ic.y + 8, PAL.T, 5, 65);
+          continue;
+        }
+        const itx = Math.floor((ic.x + 8) / TILE);
+        const ity = Math.floor((ic.y + 13) / TILE);
+        if (isSolidAt(itx, ity) || ic.y > mapH * TILE) {
+          ic.state = "broken";
+          ic.timer = 5.5;
+          audio.sfxBreak();
+          spawnParticles(ic.x + 8, ic.y + 10, PAL.W, 6, 70);
+          spawnParticles(ic.x + 8, ic.y + 10, PAL.T, 5, 60);
+        }
+      } else if (ic.state === "broken") {
+        ic.timer -= dt;
+        if (ic.timer <= 0 && Math.abs(pxC - (ic.homeX + 8)) > 48) {
+          ic.x = ic.homeX; ic.y = ic.homeY; ic.vy = 0; ic.state = "idle";
+          spawnParticles(ic.x + 8, ic.y + 8, PAL.W, 4, 30);
+        }
+      }
+    }
     for (const c of entities.coins) {
       if (!c.taken && Math.abs(pxC - (c.x + 8)) < 11 && Math.abs(pyC - (c.y + 8)) < 12) {
         c.taken = true;
@@ -2322,7 +2377,7 @@ function bootGame() {
       e.onGround = false;
       const footT = Math.floor((e.y + e.h) / TILE);
       const lT = Math.floor((e.x + 1) / TILE), rT = Math.floor((e.x + e.w - 1) / TILE);
-      if (e.vy >= 0 && (isSolidAt(lT, footT) || isSolidAt(rT, footT) || ONEWAY_SET.has(tileAt(lT, footT)))) {
+      if (e.vy >= 0 && (isSolidAt(lT, footT) || isSolidAt(rT, footT) || ONEWAY_SET.has(tileAt(lT, footT)) || ONEWAY_SET.has(tileAt(rT, footT)))) {
         e.y = footT * TILE - e.h;
         e.vy = 0;
         e.onGround = true;
@@ -2532,6 +2587,12 @@ function bootGame() {
         ctx.drawImage(IMG.enemies, col * 16, row * 16, 16, 16, ex, ey, 16, 16);
       }
       ctx.restore();
+    }
+
+    for (const ic of entities.icicles) {
+      if (ic.state === "broken" || ic.x < camXi - 24 || ic.x > camXi + VIEW_W + 24) continue;
+      const jx = ic.state === "shake" ? Math.round((Math.random() - 0.5) * 3) : 0;
+      drawTile("spikes_down", ic.x + jx, ic.y);
     }
 
     for (const p of entities.projectiles) {

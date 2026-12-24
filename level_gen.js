@@ -382,41 +382,49 @@ function buildRawLevel(world, worldIdx, levelIdx, diff, localDiff, seed) {
     }
 
     else if (kind === "ice_bridge_safe" || kind === "ice_sprint") {
-      // Cracked teal ice bridge spanning a sunken icicle trench (safe length 4..5!)
+      // Cracked teal ice bridge spanning a REAL sunken icicle trench (always 1+ tile deep so ^ is never overwritten!)
       const iceLen = kind === "ice_bridge_safe" ? 4 : 5;
-      fillGround(curX, curX + 3, curFloor);
-      placeTree(curX + 1, curFloor, false);
+      const iceRow = Math.min(11, curFloor);
+      fillGround(curX, curX + 3, iceRow);
+      placeTree(curX + 1, iceRow, false);
       const tx0 = curX + 4;
-      // Sunken spike pit beneath cracked ice
+      // Sunken spike pit beneath cracked ice (guaranteed row 12 < row 13 ground, below iceRow <= 11!)
       fillGround(tx0, tx0 + iceLen - 1, 13);
       for (let x = tx0; x < tx0 + iceLen; x++) {
         set(x, 12, "^");
-        set(x, curFloor, "I");
+        set(x, iceRow, "I");
       }
-      placeCoinArc(tx0, curFloor - 2, tx0 + iceLen - 1, curFloor - 2, 1);
+      placeCoinArc(tx0, iceRow - 2, tx0 + iceLen - 1, iceRow - 2, 1);
       // Optional overhead bonus one-way ledge for Star!
-      if (curFloor - 3 >= 5) {
-        for (let x = tx0 + 1; x < tx0 + iceLen - 1; x++) set(x, curFloor - 3, "-");
-        starAnchors.push({ x: tx0 + Math.floor(iceLen / 2), y: curFloor - 4, row: curFloor - 3 });
+      if (iceRow - 3 >= 5) {
+        for (let x = tx0 + 1; x < tx0 + iceLen - 1; x++) set(x, iceRow - 3, "-");
+        starAnchors.push({ x: tx0 + Math.floor(iceLen / 2), y: iceRow - 4, row: iceRow - 3 });
       }
       const lx = tx0 + iceLen;
-      fillGround(lx, lx + 4, curFloor);
-      if (diff > 0.4) set(lx + 2, curFloor - 1, "W");
-      placeTree(lx + 3, curFloor, false);
+      fillGround(lx, lx + 4, iceRow);
+      if (diff > 0.4) set(lx + 2, iceRow - 1, "W");
+      placeTree(lx + 3, iceRow, false);
+      curFloor = iceRow;
       curX = lx + 5;
     }
 
     else if (kind === "cavern_alcove") {
-      // Underground chamber with brick blocks, ladder up to a side perch, and Frost Golem
-      const len = 13;
+      // Underground chamber with brick blocks, jumpable floor spike patch on higher diff, ladder up to side perch, and Frost Golem
+      const len = 14;
       fillGround(curX, curX + len - 1, curFloor);
       placeBlockRow(curX + 2, curFloor, "X.R.?.G.X");
       set(curX + 5, curFloor - 1, "E");
+      // Jumpable 1-2 tile ground spike hazard between blocks and ladder perch!
+      if (diff >= 0.45) {
+        set(curX + 8, curFloor - 1, "^");
+        if (diff >= 0.72) set(curX + 9, curFloor - 1, "^");
+        placeCoinArc(curX + 7, curFloor - 2, curX + 10, curFloor - 2, 1);
+      }
       const perchY = curFloor - 3;
-      for (let x = curX + 8; x <= curX + 11; x++) set(x, perchY, "-");
-      for (let y = perchY; y < curFloor; y++) set(curX + 11, y, "H");
-      set(curX + 9, perchY - 1, "o");
-      starAnchors.push({ x: curX + 10, y: perchY - 2, row: perchY });
+      for (let x = curX + 10; x <= curX + 12; x++) set(x, perchY, "-");
+      for (let y = perchY; y < curFloor; y++) set(curX + 12, y, "H");
+      set(curX + 10, perchY - 1, "o");
+      starAnchors.push({ x: curX + 11, y: perchY - 2, row: perchY });
       curX += len;
     }
 
@@ -452,22 +460,36 @@ function buildRawLevel(world, worldIdx, levelIdx, diff, localDiff, seed) {
   const finalW = curX + 10;
 
   // -------------------------------------------------------------------------
-  // CARVE CAVERN CEILING & HANGING STALACTITES (strictly >= 5 tiles above floor!)
+  // CARVE CAVERN CEILING & ACTIVE FALLING ICICLES (only over real walkable terrain,
+  // never over spawn/checkpoints/ladders/poles/springs/door or empty pits!)
   // -------------------------------------------------------------------------
+  const ICICLE_BLOCKERS = new Set(["S", "D", "F", "H", "|", "U"]);
   for (const span of ceilingSpans) {
     for (let x = span.x0; x <= span.x1; x++) {
       // Find highest non-empty tile in column x so ceiling NEVER blocks gameplay!
       let highest = H;
+      let hasWalkableGround = false;
+      let hasSafeZone = (x < 12 || x >= finalW - 10);
       for (let y = 0; y < H; y++) {
-        if (get(x, y) !== ".") { highest = y; break; }
+        const ch = get(x, y);
+        if (ch !== "." && highest === H) highest = y;
+        if (ICICLE_BLOCKERS.has(ch)) hasSafeZone = true;
+        if (ch === "#" || ch === "P" || ch === "B" || ch === "I") hasWalkableGround = true;
       }
       const maxCeilRow = Math.min(2, highest - 4);
       if (maxCeilRow >= 0) {
         const edgeDist = Math.min(x - span.x0, span.x1 - x);
         const depth = Math.min(maxCeilRow, edgeDist === 0 ? 0 : (edgeDist === 1 ? 1 : 2));
         for (let y = 0; y <= depth; y++) set(x, y, "#");
-        // Hanging stalactite icicles on higher difficulty with ample headroom (>= 5 tiles clear!)
-        if (depth >= 1 && highest - (depth + 1) >= 5 && (x % 6 === 2) && chance(0.55 + diff * 0.25)) {
+        // Active falling icicles only over real walkable ground (not safe zones or pits!)
+        if (
+          depth >= 1 &&
+          hasWalkableGround &&
+          !hasSafeZone &&
+          highest - (depth + 1) >= 4 &&
+          (x % 7 === 3) &&
+          chance(0.55 + diff * 0.25)
+        ) {
           set(x, depth + 1, "v");
         }
       }
@@ -525,7 +547,7 @@ function buildRawLevel(world, worldIdx, levelIdx, diff, localDiff, seed) {
 // ============================================================================
 // BUILT-IN PARABOLIC BFS REACHABILITY & STRICT GROUNDING VERIFIER
 // ============================================================================
-const GEN_SOLID = new Set(["#", "P", "B", "=", "C", "V", "I", "X", "?", "G", "R", "U"]);
+const GEN_SOLID = new Set(["#", "P", "B", "C", "V", "I", "X", "?", "G", "R", "U"]);
 const GEN_STAND = new Set(["#", "P", "B", "=", "C", "V", "I", "X", "?", "G", "R", "U", "-", "H"]);
 const GEN_CLIMB = new Set(["H", "|"]);
 const GEN_GROUNDED = new Set(["S", "D", "F", "t", "T", "L", ">", "U", "E", "W"]);
