@@ -254,55 +254,96 @@ def build_game():
     color: var(--W);
     font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     display: flex;
-    flex-direction: column;
     align-items: center;
     justify-content: center;
     overflow: hidden;
   }
-  .arcade-shell {
+  canvas#game {
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+    display: block;
+    background: var(--K);
+  }
+  .menu-toggle {
+    position: fixed;
+    top: 10px;
+    right: 10px;
+    z-index: 20;
+    width: 32px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 6px;
+    border: 1px solid #3c3a37;
+    background: rgba(36, 35, 34, 0.72);
+    color: var(--W);
+    font-size: 15px;
+    line-height: 1;
+    cursor: pointer;
+    opacity: 0.35;
+    transition: opacity 0.15s ease, border-color 0.15s ease;
+  }
+  .menu-toggle:hover,
+  .menu-toggle.open {
+    opacity: 1;
+    border-color: var(--S);
+  }
+  .menu-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 15;
+    background: rgba(14, 13, 12, 0.78);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .menu-backdrop.open {
+    display: flex;
+  }
+  .menu-panel {
+    width: 100%;
+    max-width: 440px;
+    background: #1d1c1b;
+    border: 2px solid #3c3a37;
+    border-radius: 8px;
+    padding: 16px;
     display: flex;
     flex-direction: column;
-    align-items: center;
-    gap: 8px;
-    padding: 8px 12px;
-    max-width: 100vw;
-    max-height: 100vh;
+    gap: 12px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7);
   }
-  .top-bar {
-    width: 100%;
-    max-width: 960px;
+  .menu-header {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
-    font-size: 12px;
-    flex-wrap: wrap;
-  }
-  .brand {
-    display: flex;
-    align-items: center;
-    gap: 8px;
     font-weight: bold;
     letter-spacing: 0.08em;
     font-size: 13px;
   }
-  .brand span { color: var(--R); }
+  .menu-header span { color: var(--R); }
+  .menu-section {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .menu-label {
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    color: #9e9990;
+    text-transform: uppercase;
+  }
   .pill-row {
     display: flex;
-    gap: 5px;
+    gap: 6px;
     flex-wrap: wrap;
     align-items: center;
-  }
-  .sep {
-    width: 1px;
-    height: 18px;
-    background: #3a3835;
-    margin: 0 2px;
   }
   button {
     font: inherit;
     font-size: 11px;
-    padding: 4px 8px;
+    padding: 5px 9px;
     border-radius: 5px;
     border: 1px solid #3c3a37;
     background: #242322;
@@ -314,10 +355,10 @@ def build_game():
   button.red-active { background: var(--R); border-color: var(--R); color: #fff; }
   .pad-badge {
     font-size: 11px;
-    padding: 4px 8px;
+    padding: 5px 9px;
     border-radius: 5px;
     border: 1px solid #3c3a37;
-    background: #1c1b1a;
+    background: #181716;
     color: #8f8a82;
   }
   .pad-badge.connected {
@@ -325,79 +366,70 @@ def build_game():
     border-color: var(--T);
     color: #fff;
   }
-  .screen-frame {
-    position: relative;
-    border: 4px solid #353330;
-    border-radius: 8px;
-    box-shadow: 0 18px 50px rgba(0,0,0,0.65);
-    background: var(--K);
-    overflow: hidden;
-    line-height: 0;
-  }
-  canvas#game {
-    image-rendering: pixelated;
-    image-rendering: crisp-edges;
-    display: block;
-    background: var(--K);
-  }
-  .controls-bar {
-    width: 100%;
-    max-width: 960px;
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 6px 14px;
+  .controls-list {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 4px 10px;
     font-size: 11px;
     color: #b5b0a8;
+    line-height: 1.5;
   }
-  .controls-bar kbd {
-    display: inline-block;
-    padding: 1px 5px;
-    border-radius: 4px;
-    border: 1px solid #484542;
-    background: #242322;
+  .controls-list strong {
     color: var(--S);
-    font-family: inherit;
-    font-size: 11px;
+    font-weight: normal;
   }
 </style>
 </head>
 <body>
-<div class="arcade-shell">
-  <div class="top-bar">
-    <div class="brand">KNIT <span>QUEST</span> · SWEATER HOLIDAY PLATFORMER</div>
-    <div class="pill-row">
-      <button id="btnCharSwap" title="Swap Santa / Elf (Tab or C)">Hero: SANTA</button>
-      <span class="sep"></span>
-      <button id="btnW0" class="world-btn">W1</button>
-      <button id="btnW1" class="world-btn">W2</button>
-      <button id="btnW2" class="world-btn">W3</button>
-      <button id="btnW3" class="world-btn">W4</button>
-      <span class="sep"></span>
-      <button id="btnL0" class="lvl-btn">1</button>
-      <button id="btnL1" class="lvl-btn">2</button>
-      <button id="btnL2" class="lvl-btn">3</button>
-      <button id="btnL3" class="lvl-btn">4</button>
-      <button id="btnL4" class="lvl-btn">5</button>
-      <span class="sep"></span>
-      <span id="padBadge" class="pad-badge" title="Connect any Xbox, PlayStation, Switch, or USB/Bluetooth gamepad">Pad: OFF</span>
-      <button id="btnMusic" class="active">Music: ON</button>
-      <button id="btnRestart">Restart (R)</button>
+<canvas id="game" width="320" height="224" tabindex="0"></canvas>
+
+<button id="btnMenu" class="menu-toggle" title="Menu &amp; Level Select (Esc)" aria-label="Menu">☰</button>
+
+<div id="menuBackdrop" class="menu-backdrop">
+  <div class="menu-panel" role="dialog" aria-label="Game Menu">
+    <div class="menu-header">
+      <div>KNIT <span>QUEST</span> · MENU</div>
+      <button id="btnResume" class="active">Resume</button>
     </div>
-  </div>
 
-  <div class="screen-frame">
-    <canvas id="game" width="320" height="224"></canvas>
-  </div>
+    <div class="menu-section">
+      <div class="menu-label">World &amp; Level</div>
+      <div class="pill-row">
+        <button id="btnW0" class="world-btn">W1 Village</button>
+        <button id="btnW1" class="world-btn">W2 Rooftops</button>
+        <button id="btnW2" class="world-btn">W3 Cavern</button>
+        <button id="btnW3" class="world-btn">W4 Spire</button>
+      </div>
+      <div class="pill-row">
+        <button id="btnL0" class="lvl-btn">1</button>
+        <button id="btnL1" class="lvl-btn">2</button>
+        <button id="btnL2" class="lvl-btn">3</button>
+        <button id="btnL3" class="lvl-btn">4</button>
+        <button id="btnL4" class="lvl-btn">5</button>
+      </div>
+    </div>
 
-  <div class="controls-bar">
-    <span><kbd>←</kbd><kbd>→</kbd> / <kbd>A</kbd><kbd>D</kbd> Walk</span>
-    <span><kbd>Shift</kbd> / <kbd>X</kbd> Hold = Sprint · Tap = Throw</span>
-    <span><kbd>Space</kbd> / <kbd>Z</kbd> / <kbd>↑</kbd> / <kbd>W</kbd> Mario Jump (Hold = Higher)</span>
-    <span><kbd>↑</kbd><kbd>↓</kbd> Ladders</span>
-    <span><kbd>Tab</kbd> / <kbd>C</kbd> Swap Hero</span>
-    <span><kbd>P</kbd> Pause</span>
-    <span><kbd>Gamepad</kbd> D-Pad/Stick · A Jump · X/B Sprint &amp; Throw · Y/LB Swap · Start Pause</span>
+    <div class="menu-section">
+      <div class="menu-label">Options</div>
+      <div class="pill-row">
+        <button id="btnCharSwap" title="Swap Santa / Elf (Tab or C)">Hero: SANTA</button>
+        <button id="btnMusic" class="active">Music: ON</button>
+        <button id="btnRestart">Restart (R)</button>
+        <button id="btnFullscreen">Fullscreen (F)</button>
+        <span id="padBadge" class="pad-badge" title="Connect any Xbox, PlayStation, Switch, or USB/Bluetooth gamepad">Pad: OFF</span>
+      </div>
+    </div>
+
+    <div class="menu-section">
+      <div class="menu-label">Controls</div>
+      <div class="controls-list">
+        <strong>Move / Climb</strong><span>Arrows / WASD · D-Pad / Stick</span>
+        <strong>Jump</strong><span>Space / Z / Up · Gamepad A (Hold = Higher)</span>
+        <strong>Sprint / Throw</strong><span>Shift / X · Gamepad X / B (Hold = Sprint, Tap = Throw)</span>
+        <strong>Swap Hero</strong><span>Tab / C · Gamepad Y / LB / RB</span>
+        <strong>Pause / Menu</strong><span>P / Esc · Gamepad Start</span>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -618,11 +650,9 @@ function bootGame() {
   const audio = new ChiptuneAudio();
 
   function resizeCanvas() {
-    const availW = window.innerWidth - 36;
-    const availH = window.innerHeight - 122;
-    const maxScale = Math.max(1, Math.min(4, Math.floor(Math.min(availW / VIEW_W, availH / VIEW_H))));
-    canvas.style.width = (VIEW_W * maxScale) + "px";
-    canvas.style.height = (VIEW_H * maxScale) + "px";
+    const scale = Math.min(window.innerWidth / VIEW_W, window.innerHeight / VIEW_H);
+    canvas.style.width = Math.floor(VIEW_W * scale) + "px";
+    canvas.style.height = Math.floor(VIEW_H * scale) + "px";
   }
   window.addEventListener("resize", resizeCanvas);
   resizeCanvas();
@@ -1244,14 +1274,20 @@ function bootGame() {
     }
 
     if (justPressed["KeyM"]) toggleMusic();
+    if (justPressed["KeyF"]) toggleFullscreen();
     if ((justPressed["KeyR"] || padJust.restart) && mode !== "title") {
+      setMenuOpen(false);
       loadLevel(worldIdx, levelIdx, true);
       mode = "playing";
     }
-    if (justPressed["KeyP"] || justPressed["Escape"] || padJust.pause) {
-      if (mode === "playing") mode = "paused";
+    if (justPressed["Escape"]) {
+      setMenuOpen(!menuOpen);
+    } else if (justPressed["KeyP"] || padJust.pause) {
+      if (menuOpen) setMenuOpen(false);
+      else if (mode === "playing") mode = "paused";
       else if (mode === "paused") mode = "playing";
     }
+    if (menuOpen) { clearJustPressed(); return; }
 
     if (mode === "title") {
       if (isSwapPressed()) swapHero();
@@ -1897,7 +1933,7 @@ function bootGame() {
       ctx.restore();
     }
 
-    if (mode === "paused") renderOverlay("PAUSED", "PRESS P, ESC OR START TO RESUME");
+    if (mode === "paused" && !menuOpen) renderOverlay("PAUSED", "PRESS P OR START TO RESUME");
     if (mode === "stage_clear") renderStageClear();
     if (mode === "game_complete") renderVictoryScreen();
   }
@@ -2024,7 +2060,38 @@ function bootGame() {
     }
   }
 
-  // UI Button Wiring
+  // UI Menu & Button Wiring
+  let menuOpen = false;
+  let modeBeforeMenu = "title";
+  const btnMenu = document.getElementById("btnMenu");
+  const menuBackdrop = document.getElementById("menuBackdrop");
+
+  function setMenuOpen(open) {
+    if (open === menuOpen) return;
+    menuOpen = open;
+    if (menuBackdrop) menuBackdrop.classList.toggle("open", open);
+    if (btnMenu) {
+      btnMenu.classList.toggle("open", open);
+      btnMenu.textContent = open ? "✕" : "☰";
+    }
+    if (open) {
+      modeBeforeMenu = mode;
+      if (mode === "playing") mode = "paused";
+      updateButtons();
+    } else {
+      if (mode === "paused" && modeBeforeMenu === "playing") mode = "playing";
+      canvas.focus();
+    }
+  }
+
+  function toggleFullscreen() {
+    if (!document.fullscreenElement) {
+      if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {});
+    } else if (document.exitFullscreen) {
+      document.exitFullscreen().catch(() => {});
+    }
+  }
+
   function updateButtons() {
     document.getElementById("btnCharSwap").textContent = "Hero: " + player.hero.toUpperCase();
     document.querySelectorAll(".world-btn").forEach((b, i) => b.classList.toggle("active", i === worldIdx && mode !== "title"));
@@ -2036,12 +2103,20 @@ function bootGame() {
     b.textContent = audio.musicOn ? "Music: ON" : "Music: OFF";
     b.classList.toggle("active", audio.musicOn);
   }
-  document.getElementById("btnCharSwap").onclick = () => { audio.unlock(); swapHero(); canvas.focus(); };
+  if (btnMenu) btnMenu.onclick = () => { audio.unlock(); setMenuOpen(!menuOpen); };
+  if (menuBackdrop) menuBackdrop.onclick = (e) => { if (e.target === menuBackdrop) setMenuOpen(false); };
+  const btnResume = document.getElementById("btnResume");
+  if (btnResume) btnResume.onclick = () => { audio.unlock(); setMenuOpen(false); };
+  const btnFullscreen = document.getElementById("btnFullscreen");
+  if (btnFullscreen) btnFullscreen.onclick = () => { audio.unlock(); toggleFullscreen(); };
+
+  document.getElementById("btnCharSwap").onclick = () => { audio.unlock(); swapHero(); };
   document.getElementById("btnMusic").onclick = () => { audio.unlock(); toggleMusic(); };
-  document.getElementById("btnRestart").onclick = () => { audio.unlock(); loadLevel(worldIdx, levelIdx, true); mode = "playing"; };
+  document.getElementById("btnRestart").onclick = () => { audio.unlock(); setMenuOpen(false); loadLevel(worldIdx, levelIdx, true); mode = "playing"; };
   [0, 1, 2, 3].forEach(w => {
     document.getElementById(`btnW${w}`).onclick = () => {
       audio.unlock();
+      setMenuOpen(false);
       loadLevel(w, 0, true);
       mode = "playing";
     };
@@ -2049,6 +2124,7 @@ function bootGame() {
   [0, 1, 2, 3, 4].forEach(l => {
     document.getElementById(`btnL${l}`).onclick = () => {
       audio.unlock();
+      setMenuOpen(false);
       loadLevel(worldIdx, l, true);
       mode = "playing";
     };
